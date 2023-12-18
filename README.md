@@ -55,7 +55,7 @@ The project is released under the terms of the [MPL 2.0](https://mozilla.org/MPL
 ## Reporting Issues
 
 To report a problem, you can open an 
-[issue](https://jugit.fz-juelich.de/iek-10/public/simulation/gasnetsim/-/issues)
+[issue](https://jugit.fz-juelich.de/iek-10/public/simulation/heatnetsim/-/issues)
 in repository against a specific workflow. If the issue is sensitive in nature or
 a security related issue, please do not report in the issue tracker but instead
 email [Sina Dibos](s.dibos@fz-juelich.de).
