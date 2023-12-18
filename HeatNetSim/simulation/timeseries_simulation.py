@@ -1,0 +1,202 @@
+#   #!/usr/bin/env python
+#   -*- coding: utf-8 -*-
+#   ******************************************************************************
+#    Copyright (c) 2023.
+#    Developed by Sina Dibos
+#    Last change on 12/13/23, 3:34 PM
+#    Last change by Sina
+#    *****************************************************************************
+import pandas as pd
+import numpy as np
+from matplotlib import pyplot as plt
+from pathlib import Path
+import logging
+import copy
+
+from ..components.network import Network
+
+import time
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+logger.setLevel(level=logging.WARNING)
+
+
+def read_profiles(file, delimiter):
+    profiles = pd.read_csv(Path(file), delimiter=delimiter)
+    logger.info(f'Reading profiles from {file}.')
+    #print(profiles)
+    return profiles
+
+def print_progress_bar(iteration, total, prefix='', suffix='', decimals=1, length=100, fill='█'):
+    """
+    Call in a loop to create terminal progress bar.
+    the code is mentioned in : https://stackoverflow.com/questions/3173320/text-progress-bar-in-the-console
+    """
+    percent = ("{0:." + str(decimals) + "f}").format(100 * (iteration / float(total)))
+    filled_length = int(length * iteration // total)
+    bar = fill * filled_length + '-' * (length - filled_length)
+    # logger.info('\r%s |%s| %s%% %s' % (prefix, bar, percent, suffix))
+    print('\r%s |%s| %s%% %s' % (prefix, bar, percent, suffix), end="")
+    # Print New Line on Complete
+    if iteration == total:
+        print("\n")
+
+
+def check_profiles(profiles):
+    if profiles['time'].dtype == int:
+        print()
+    elif profiles['time'].dtype == pd.Timestamp:
+        print()
+        # df['time'] = df['time'].apply(lambda x: pd.Timestamp.now() + pd.Timedelta(seconds=x))
+
+
+def run_snapshot(network, time_step):
+    network.time_step = time_step
+    network = network.simulation(max_iter=100, tol=0.001, underrelaxation_factor=2.)
+    return network
+
+
+def not_converged(time_step, ts_variables):
+    logger.error(f'CalculationNotConverged at time step {time_step}.')
+    if not ts_variables["continue_on_divergence"]:
+        raise ts_variables['errors'][0]
+
+
+def update_network_topology(network):
+    full_network = copy.deepcopy(network)  # make a copy of the fully connected network
+    network_nodes = full_network.nodes
+    network_pipes = full_network.pipelines
+    network_resistances = full_network.resistances
+
+    # Check which nodes need to be removed
+    removed_nodes = dict()
+    remaining_nodes = dict()
+    for i, node in list(network_nodes.items()):
+        if node.flow == 0:
+            removed_nodes[i] = node
+        else:
+            remaining_nodes[i - len(removed_nodes)] = node
+
+    # Check which pipelines need to be removed
+    removed_pipes = dict()
+    remaining_pipes = dict()
+    for i, pipe in list(network_resistances.items()):
+        if (pipe.inlet_index in removed_nodes.keys()) or (pipe.outlet_index in removed_nodes.keys()):
+            pipe.valve = 1
+        else:
+            pipe.valve = 0
+        if pipe.valve == 1:
+            removed_pipes[i] = pipe
+        else:
+            pipe.inlet_index = list(remaining_nodes.keys())[list(remaining_nodes.values()).index(pipe.inlet)]
+            pipe.outlet_index = list(remaining_nodes.keys())[list(remaining_nodes.values()).index(pipe.outlet)]
+            remaining_pipes[i - len(removed_pipes)] = pipe
+
+    return Network(nodes=remaining_nodes, pipelines=None, resistances=remaining_pipes)
+
+def create_matrix_data(network, time_steps):
+    data_p = np.zeros((len(time_steps),len(network.nodes) + 1))
+    data_t = np.zeros((len(time_steps), len(network.nodes) + 1))
+    data_m_flow = np.zeros((len(time_steps), len(network.pipelines) + 1))
+
+    return data_p, data_t, data_m_flow
+
+def store_data(network, t, data_p, data_t, data_m_flow):
+    pipelines = network.pipelines
+    nodes = network.nodes
+
+    for node in range(1, len(nodes) + 1):
+        data_p[t][node] = nodes[node].pressure
+        data_t[t][node] = nodes[node].temperature
+
+    for pipe in range(1, len(pipelines) + 1):
+        data_m_flow[t][pipe] = pipelines[pipe].flow_rate
+
+    return data_p, data_t, data_m_flow
+
+def update_header(network, data_p, data_t, data_m_flow):
+
+    header_node = ['Time'] + ['node' + str(i) for i in range(1, len(network.nodes) + 1)]
+    header_pipe = ['Time'] + ['pipeline' + str(i) for i in range(1, len(network.pipelines) + 1)]
+
+    data_p = pd.DataFrame(data_p, columns=header_node)
+    data_t = pd.DataFrame(data_t, columns=header_node)
+    data_m_flow = pd.DataFrame(data_m_flow, columns=header_pipe)
+
+    return data_p, data_t, data_m_flow
+
+def run_time_series_simulation(network, file_heat=None, file_cooling=None, file_ebu_temp=None, file_waste_heat_demand=None, file_waste_heat_temp=None):
+    # create a copy of the input network
+    full_network = copy.deepcopy(network)
+
+    # read profiles
+    if file_heat is not None and file_cooling is not None and file_ebu_temp is not None:
+        profiles_heat = file_heat
+        profiles_cooling = file_cooling
+        profiles_ebu_temp = file_ebu_temp
+        time_steps = profiles_heat.index
+    else:
+        time_steps = range(5)  # test with 5 fictitious time steps
+        print(f"Need input data for heating, cooling demand and temperature values of warm and cold pipeline.")
+
+    if file_waste_heat_demand is not None:
+        profiles_waste_heat_demand = file_waste_heat_demand
+        profiles_waste_heat_temp = file_waste_heat_temp
+    else:
+        profiles_waste_heat_demand = None
+        profiles_waste_heat_temp = None
+
+    if len(profiles_heat.index) != len(profiles_cooling.index):
+        print(f"Time steps of demand data do not fit!")
+    if profiles_waste_heat_demand is not None:
+        if len(profiles_heat.index) != len(profiles_waste_heat_demand.index) or len(profiles_heat.index) != len(profiles_waste_heat_temp.index):
+            print(f"Time steps of waste heat demand data do not fit!")
+
+    # set number of time steps in network
+    full_network.time_steps = time_steps.stop
+
+    # create error log to record the time step indices where error occurs
+    error_log = list()
+
+    # create empty matrix to store results
+    data_p, data_t, data_m_flow = create_matrix_data(network, time_steps)
+
+    # set time step length in network and pipelines
+    delta_t = profiles_heat['Time'].iloc[1] - profiles_heat['Time'].iloc[0]
+    full_network.delta_t = delta_t
+    for i in range(len(network.pipelines)):
+        full_network.pipelines[i + 1].delta_t = delta_t
+
+    # start simulation
+    for t in time_steps:
+        start = time.time()
+        full_network.ebu_warm = profiles_ebu_temp.iloc[t][1]
+        full_network.ebu_cold = profiles_ebu_temp.iloc[t][2]
+        for i in full_network.substations.keys():
+            full_network.substations[int(i)].heatPump.ebu_warm = full_network.ebu_warm
+            full_network.substations[int(i)].update_demands(profiles_heat.iloc[t][int(i)], profiles_cooling.iloc[t][int(i)])
+        if full_network.wasteHeatSources is not None:
+            for i in full_network.wasteHeatSources.keys():
+                full_network.wasteHeatSources[int(i)].ebu_cold = full_network.ebu_cold
+                full_network.wasteHeatSources[int(i)].update_demands(0, profiles_waste_heat_demand.iloc[t][int(i)], profiles_waste_heat_temp.iloc[t][int(i)])
+        try:
+            start_simulation = time.time()
+            network = run_snapshot(full_network, t)
+            finish_simulation = time.time()
+        except RuntimeError:
+            error_log.append([full_network, profiles_heat.iloc[t]])
+        finish = time.time()
+
+        # store data of each simulation step into data frames
+        data_p, data_t, data_m_flow = store_data(network, t, data_p, data_t, data_m_flow)
+
+    # convert result data to pandas DataFrame with suitable headers
+    data_p, data_t, data_m_flow = update_header(network, data_p, data_t, data_m_flow)
+
+    # add time column to data
+    data_p['Time'] = profiles_heat['Time']
+    data_t['Time'] = profiles_heat['Time']
+    data_m_flow['Time'] = profiles_heat['Time']
+
+    return network, data_p, data_t, data_m_flow
