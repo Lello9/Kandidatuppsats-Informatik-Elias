@@ -1,0 +1,15 @@
+node_index;pressure_pa;altitude_m;node_type;node_mode
+1;300000;0;reference;reference 
+2;;0;;warm
+3;;0;;warm
+4;;0;;warm
+5;;0;;warm
+6;;0;;warm
+7;;0;;warm
+8;300000;0;reference;reference 
+9;;0;;cold
+10;;0;;cold
+11;;0;;cold
+12;;0;;cold
+13;;0;;cold
+14;;0;;cold
