@@ -22,8 +22,8 @@ network, pressure, temperature, mass_flow = hns.timeseries_simulation.run_time_s
 print(pressure)
 
 # save data in csv
-np.savetxt(Path("./data/output/pressure.csv"), pressure, delimiter=',')
-np.savetxt(Path("./data/output/temperature.csv"), temperature, delimiter=",")
-np.savetxt(Path("./data/output/mass_flow.csv"), mass_flow, delimiter=",")
+# np.savetxt(Path("./data/output/pressure.csv"), pressure, delimiter=',')
+# np.savetxt(Path("./data/output/temperature.csv"), temperature, delimiter=",")
+# np.savetxt(Path("./data/output/mass_flow.csv"), mass_flow, delimiter=",")
 
 

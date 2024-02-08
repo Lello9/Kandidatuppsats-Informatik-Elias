@@ -369,7 +369,8 @@ class Network:
         heating_flow = 0
         cooling_flow = 0
         demand_supply = 0 # refers to EBU
-        p_el = 0
+        p_el_HP = 0
+        p_el_chiller = 0
         p_el_pump = 0
 
         for i in range(len(self.substations)):
@@ -378,9 +379,9 @@ class Network:
             if self.substations[i + 1].flow_rate_cooling is not None:
                 cooling_flow += self.substations[i + 1].flow_rate_cooling
             if self.substations[i + 1].heatPump.set_heat_pump_on() == True:
-                p_el += self.substations[i + 1].heatPump.calc_power_consumption()
+                p_el_HP += self.substations[i + 1].heatPump.calc_power_consumption()
             if self.substations[i + 1].compressionChiller.set_chiller_on() == True:
-                p_el += self.substations[i + 1].compressionChiller.P_el
+                p_el_chiller += self.substations[i + 1].compressionChiller.P_el
 
         if self.wasteHeatSources is not None:
             for i in range(len(self.wasteHeatSources)):
@@ -389,15 +390,15 @@ class Network:
                 if self.wasteHeatSources[i + 1].flow_rate_cooling is not None:
                     cooling_flow += self.wasteHeatSources[i + 1].flow_rate_cooling
 
-        if self.energyBalancingUnits[1].calc_supply() is not None:
-            demand_supply += self.energyBalancingUnits[1].calc_supply()
+        if self.energyBalancingUnits[1].calc_thermal_supply() is not None:
+            demand_supply += self.energyBalancingUnits[1].calc_thermal_supply()
 
         for i in range(len(self.substations)):
             p_el_pump += self.substations[i + 1].pump.power_consumption()
 
         self.count_time_steps.append(self.time_step)
 
-        return heating_flow, cooling_flow, p_el, demand_supply, p_el_pump
+        return heating_flow, cooling_flow, p_el_HP, p_el_chiller, demand_supply, p_el_pump
 
     def simulation(self, max_iter=100, tol=0.001, underrelaxation_factor=2.): # tol=0.001
         logging.debug([x.flow for x in self.nodes.values()])
@@ -515,7 +516,7 @@ class Network:
                     self.nodes[i + 1].temperature = nodal_gas_inflow_temperature[i + 1]
             self.nodes[i + 1].temp_history[self.time_step * self.delta_t] = nodal_gas_inflow_temperature[i + 1]
 
-        self.heating_flow, self.cooling_flow, self.p_el, self.demand_supply, self.p_el_pump = self.calc_demand()
+        self.heating_flow, self.cooling_flow, self.p_el_HP, self.p_el_chiller, self.demand_supply, self.p_el_pump = self.calc_demand()
 
         finish_simulation = time.time()
 

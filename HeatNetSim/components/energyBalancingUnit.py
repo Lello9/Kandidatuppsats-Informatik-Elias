@@ -46,9 +46,10 @@ class EnergyBalancingUnit:
         self.flow_rate = None
         self.flow_rate = self.calc_flow_rate()
 
-    def calc_supply(self):
-        supply_demand = self.calc_flow_rate() * self.specific_heat_capacity * (self.outlet.temperature - self.inlet.temperature) # positive means heat supply, negative means cooling supply
-        return supply_demand
+    def calc_thermal_supply(self):
+        thermal_supply = self.calc_flow_rate() * self.specific_heat_capacity * (self.outlet.temperature - self.inlet.temperature) # positive means heat supply, negative means cooling supply
+        self.thermal_supply = thermal_supply
+        return thermal_supply
 
     def calc_flow_rate(self):
         flow_rate = self.inlet.flow
@@ -60,7 +61,12 @@ class EnergyBalancingUnit:
             T2 = self.outlet.temperature
         elif self.flow_rate is not None and self.flow_rate < 0:
             T2 = self.inlet.temperature
-
         return T2
+
+    def calc_flow_rate_boiler(self):
+        eta_boiler = 0.9
+        H_u_gas = 50 * 10**6 # heating value natural gas (50 MJ)
+        flow_rate_gas = self.calc_thermal_supply() / (H_u_gas * eta_boiler)
+        return flow_rate_gas
 
 

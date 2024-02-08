@@ -22,33 +22,32 @@ class Pump:
         self.flow_rate = flow_rate
         self.density = density
 
-    def power_consumption(self):
-        eta_motor = 0.7
-        eta_hydraulic = 0.7
-
-        if self.flow_rate is not None:
-            flow_rate = self.flow_rate
-        else:
-            flow_rate = 0
-            delta_p = 0
-            power = 0
+    def pressure_drop(self):
+        flow_rate = self.flow_rate
 
         if flow_rate >= 0:  # heating mode
             delta_p = self.outlet.pressure - self.inlet.pressure
         elif flow_rate < 0:  # cooling mode
             delta_p = self.inlet.pressure - self.outlet.pressure
 
-        if delta_p < 0:
+        if delta_p < 0: # if pressure drop occurs within substation
             delta_p = 0
 
-        volume_flow = abs(flow_rate / self.density)
+        return delta_p
 
-        if flow_rate > 5:
-            power = volume_flow / (delta_p * eta_motor * eta_hydraulic)
+    def power_consumption(self):
+        eta_motor = 0.7
+        eta_hydraulic = 0.7
+
+        if self.flow_rate is not None:
+            delta_p = self.pressure_drop()
+            power = abs(self.flow_rate / self.density) * delta_p / (eta_motor * eta_hydraulic)
         else:
             power = 0
 
         self.elec_power_pump = power
+
+        # print(f"power pump: {self.elec_power_pump}")
 
         return power
 

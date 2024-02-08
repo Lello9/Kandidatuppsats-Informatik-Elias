@@ -138,7 +138,8 @@ def create_network_from_csv(path_to_folder: Path) -> Network:
     :return:
     """
     all_files = list(path_to_folder.glob('*.csv'))
-    nodes = read_nodes(Path('./' + '_'.join(all_files[0].stem.split('_')[:-1]) + '_nodes.csv'))
+    # nodes = read_nodes(Path('./' + '_'.join(all_files[0].stem.split('_')[:-1]) + '_nodes.csv'))
+    nodes = read_nodes(Path(str(path_to_folder) + '/' + '_'.join(all_files[0].stem.split('_')[:-1]) + '_nodes.csv'))
 
     network_components = {'node': nodes,  # the dataset should have at least node
                           'pipeline': None,

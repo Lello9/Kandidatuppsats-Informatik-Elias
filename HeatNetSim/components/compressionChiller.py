@@ -29,6 +29,8 @@ class CompressionChiller:
 
         self.ambient_temp = ambient_temp
 
+        self.P_el = 0
+
     def set_chiller_on(self):
         chiller_on = False
         if self.evaporation_heat is not None and self.evaporation_heat > 0.1:

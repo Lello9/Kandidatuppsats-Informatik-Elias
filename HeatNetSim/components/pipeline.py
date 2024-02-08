@@ -82,8 +82,8 @@ class Pipeline:
         c3 = roughness / diameter
 
         dm_dp = 1.09008 * c1 / ((p1 - p2) * (1.77484 / np.sqrt(c2 * abs(p1 - p2)) + 0.27 * c3)) - \
-                np.sqrt(2) * c1 * c2 * math.log((1.77484 / np.sqrt(c2 * abs(p1 - p2)) + 0.27 * c3), 10) / (
-                            math.log(10, 10) * np.sqrt(c2 * abs(p1 - p2)))
+                np.sqrt(2) * c1 * c2 * math.log((1.77484 / np.sqrt(c2 * abs(p1 - p2)) + 0.27 * c3), 10) / \
+                (math.log(10, 10) * np.sqrt(c2 * abs(p1 - p2)))
 
         return dm_dp
 

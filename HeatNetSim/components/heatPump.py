@@ -29,6 +29,8 @@ class HeatPump:
 
         self.ambient_temp = ambient_temp
 
+        self.P_el = 0
+
     def set_heat_pump_on(self):
         heat_pump_on = False
         if self.condensing_heat is not None and self.condensing_heat > 0.1:
