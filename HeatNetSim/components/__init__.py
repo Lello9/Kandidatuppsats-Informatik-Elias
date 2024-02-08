@@ -14,11 +14,10 @@ sys.path.append(os.path.join(os.path.dirname(__file__), "utils/gas_mixture/therm
 from .node import Node
 from .pipeline import Pipeline
 from .network import Network
-from .electrolyzer import Electrolyzer
+# from .electrolyzer import Electrolyzer
 
 # from HeatNetSim.components.utils.pipeline_function import *
 from HeatNetSim.components.utils.gas_mixture import *
-from .electrolyzer import Electrolyzer
 
 
 

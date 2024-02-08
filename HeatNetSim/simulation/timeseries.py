@@ -53,7 +53,7 @@ def check_profiles(profiles):
 
 def run_snapshot(network, time_step):
     network.time_step = time_step
-    network = network.simulation(max_iter=100, tol=0.001, underrelaxation_factor=2.)
+    network = network.simulation(max_iter=1000, tol=0.001, underrelaxation_factor=2.)
     return network
 
 
@@ -95,40 +95,36 @@ def update_network_topology(network):
 
     return Network(nodes=remaining_nodes, pipelines=None, resistances=remaining_pipes)
 
-def create_matrix_data(network, time_steps):
-    data_p = np.zeros((len(time_steps),len(network.nodes) + 1))
-    data_t = np.zeros((len(time_steps), len(network.nodes) + 1))
-    data_m_flow = np.zeros((len(time_steps), len(network.pipelines) + 1))
+def simulation(t, full_network, results, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand, profiles_waste_heat_temp):
+    start = time.time()
+    full_network.ebu_warm = profiles_ebu_temp.iloc[t][1]
+    full_network.ebu_cold = profiles_ebu_temp.iloc[t][2]
+    for i in full_network.substations.keys():
+        full_network.substations[int(i)].heatPump.ebu_warm = full_network.ebu_warm
+        full_network.substations[int(i)].update_demands(profiles_heat.iloc[t][int(i)], profiles_cooling.iloc[t][int(i)])
+    # full_network.energyBalancingUnits[1].update_temp(profiles_ebu_temp.iloc[t][1], profiles_ebu_temp.iloc[t][2])
+    if full_network.wasteHeatSources is not None:
+        for i in full_network.wasteHeatSources.keys():
+            full_network.wasteHeatSources[int(i)].ebu_cold = full_network.ebu_cold
+            full_network.wasteHeatSources[int(i)].update_demands(0, profiles_waste_heat_demand.iloc[t][int(i)], profiles_waste_heat_temp.iloc[t][int(i)])
+    try:
+        start_simulation = time.time()
+        network = run_snapshot(full_network, t)
+        finish_simulation = time.time()
+    except RuntimeError:
+        error_log.append([full_network, profiles_heat.iloc[t]])
+    finish = time.time()
 
-    return data_p, data_t, data_m_flow
+    results = save_time_series_results(full_network, results, nodal_pressure=True, pipeline_flowrate=True)
 
-def store_data(network, t, data_p, data_t, data_m_flow):
-    pipelines = network.pipelines
-    nodes = network.nodes
+    return full_network, results
 
-    for node in range(1, len(nodes) + 1):
-        data_p[t][node] = nodes[node].pressure
-        data_t[t][node] = nodes[node].temperature
-
-    for pipe in range(1, len(pipelines) + 1):
-        data_m_flow[t][pipe] = pipelines[pipe].flow_rate
-
-    return data_p, data_t, data_m_flow
-
-def update_header(network, data_p, data_t, data_m_flow):
-
-    header_node = ['Time'] + ['node' + str(i) for i in range(1, len(network.nodes) + 1)]
-    header_pipe = ['Time'] + ['pipeline' + str(i) for i in range(1, len(network.pipelines) + 1)]
-
-    data_p = pd.DataFrame(data_p, columns=header_node)
-    data_t = pd.DataFrame(data_t, columns=header_node)
-    data_m_flow = pd.DataFrame(data_m_flow, columns=header_pipe)
-
-    return data_p, data_t, data_m_flow
-
-def run_time_series_simulation(network, file_heat=None, file_cooling=None, file_ebu_temp=None, file_waste_heat_demand=None, file_waste_heat_temp=None):
+def run_time_series(network, file_heat=None, file_cooling=None, file_ebu_temp=None, file_waste_heat_demand=None, file_waste_heat_temp=None):
     # create a copy of the input network
     full_network = copy.deepcopy(network)
+
+    results_to_save = ["nodal_pressure", "pipeline_flowrate"]
+    results = dict([(k, []) for k in results_to_save])
 
     # read profiles
     if file_heat is not None and file_cooling is not None and file_ebu_temp is not None:
@@ -159,44 +155,19 @@ def run_time_series_simulation(network, file_heat=None, file_cooling=None, file_
     # create error log to record the time step indices where error occurs
     error_log = list()
 
-    # create empty matrix to store results
-    data_p, data_t, data_m_flow = create_matrix_data(network, time_steps)
-
     # set time step length in network and pipelines
     delta_t = profiles_heat['Time'].iloc[1] - profiles_heat['Time'].iloc[0]
     full_network.delta_t = delta_t
     for i in range(len(network.pipelines)):
         full_network.pipelines[i + 1].delta_t = delta_t
 
-    # start simulation
-    for t in time_steps:
-        start = time.time()
-        full_network.ebu_warm = profiles_ebu_temp.iloc[t][1]
-        full_network.ebu_cold = profiles_ebu_temp.iloc[t][2]
-        for i in full_network.substations.keys():
-            full_network.substations[int(i)].heatPump.ebu_warm = full_network.ebu_warm
-            full_network.substations[int(i)].update_demands(profiles_heat.iloc[t][int(i)], profiles_cooling.iloc[t][int(i)])
-        if full_network.wasteHeatSources is not None:
-            for i in full_network.wasteHeatSources.keys():
-                full_network.wasteHeatSources[int(i)].ebu_cold = full_network.ebu_cold
-                full_network.wasteHeatSources[int(i)].update_demands(0, profiles_waste_heat_demand.iloc[t][int(i)], profiles_waste_heat_temp.iloc[t][int(i)])
-        try:
-            start_simulation = time.time()
-            network = run_snapshot(full_network, t)
-            finish_simulation = time.time()
-        except RuntimeError:
-            error_log.append([full_network, profiles_heat.iloc[t]])
-        finish = time.time()
+    return full_network, results, time_steps, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand, profiles_waste_heat_temp
 
-        # store data of each simulation step into data frames
-        data_p, data_t, data_m_flow = store_data(network, t, data_p, data_t, data_m_flow)
+def save_time_series_results(network, results, nodal_pressure=True, pipeline_flowrate=True):
+    if nodal_pressure:
+        results["nodal_pressure"].append([node.pressure for node in network.nodes.values()])
 
-    # convert result data to pandas DataFrame with suitable headers
-    data_p, data_t, data_m_flow = update_header(network, data_p, data_t, data_m_flow)
+    if pipeline_flowrate:
+        results["pipeline_flowrate"].append([pipe.flow_rate for pipe in network.pipelines.values()])
 
-    # add time column to data
-    data_p['Time'] = profiles_heat['Time']
-    data_t['Time'] = profiles_heat['Time']
-    data_m_flow['Time'] = profiles_heat['Time']
-
-    return network, data_p, data_t, data_m_flow
+    return results
