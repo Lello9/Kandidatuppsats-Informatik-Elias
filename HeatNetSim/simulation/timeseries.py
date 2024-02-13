@@ -95,7 +95,7 @@ def update_network_topology(network):
 
     return Network(nodes=remaining_nodes, pipelines=None, resistances=remaining_pipes)
 
-def simulation(t, full_network, results, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand, profiles_waste_heat_temp):
+def simulation(t, full_network, results, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand, profiles_waste_heat_temp, error_log):
     start = time.time()
     full_network.ebu_warm = profiles_ebu_temp.iloc[t][1]
     full_network.ebu_cold = profiles_ebu_temp.iloc[t][2]
@@ -115,7 +115,8 @@ def simulation(t, full_network, results, profiles_ebu_temp, profiles_heat, profi
         error_log.append([full_network, profiles_heat.iloc[t]])
     finish = time.time()
 
-    results = save_time_series_results(full_network, results, nodal_pressure=True, pipeline_flowrate=True)
+    results = save_time_series_results(full_network, results, nodal_pressure=True, nodal_temperature=True, pipeline_massflow=True,
+                                       heating_flow=True, cooling_flow=True, demand_supply=True, elec_demand=True)
 
     return full_network, results
 
@@ -123,7 +124,7 @@ def run_time_series(network, file_heat=None, file_cooling=None, file_ebu_temp=No
     # create a copy of the input network
     full_network = copy.deepcopy(network)
 
-    results_to_save = ["nodal_pressure", "pipeline_flowrate"]
+    results_to_save = ["nodal_pressure", "nodal_temperature", "pipeline_massflow", "heating_flow", "cooling_flow", "demand_supply", "elec_demand"]
     results = dict([(k, []) for k in results_to_save])
 
     # read profiles
@@ -161,13 +162,27 @@ def run_time_series(network, file_heat=None, file_cooling=None, file_ebu_temp=No
     for i in range(len(network.pipelines)):
         full_network.pipelines[i + 1].delta_t = delta_t
 
-    return full_network, results, time_steps, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand, profiles_waste_heat_temp
+    return full_network, results, time_steps, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand, profiles_waste_heat_temp, error_log
 
-def save_time_series_results(network, results, nodal_pressure=True, pipeline_flowrate=True):
+def save_time_series_results(network, results, nodal_pressure=True, nodal_temperature=True, pipeline_massflow=True,
+                             heating_flow=True, cooling_flow=True, demand_supply=True, elec_demand=True):
     if nodal_pressure:
         results["nodal_pressure"].append([node.pressure for node in network.nodes.values()])
+    if nodal_temperature:
+        results["nodal_temperature"].append([node.temperature for node in network.nodes.values()])
+    if pipeline_massflow:
+        results["pipeline_massflow"].append([pipeline.flow_rate for pipeline in network.pipelines.values()])
 
-    if pipeline_flowrate:
-        results["pipeline_flowrate"].append([pipe.flow_rate for pipe in network.pipelines.values()])
+    heating_flow, cooling_flow, p_el_HP, p_el_chiller, demand_supply, p_el_pump = network.calc_demand()
+    electricity_demand = p_el_HP + p_el_chiller
+
+    if heating_flow:
+        results["heating_flow"].append([network.heating_flow])
+    if cooling_flow:
+        results["cooling_flow"].append([network.cooling_flow])
+    if demand_supply:
+        results["demand_supply"].append([network.demand_supply])
+    if elec_demand:
+        results["elec_demand"].append([electricity_demand])
 
     return results
