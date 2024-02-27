@@ -1,23 +1,12 @@
 #   #!/usr/bin/env python
 #   -*- coding: utf-8 -*-
 #   ******************************************************************************
-#    Copyright (c) 2023.
-#    Developed by Sina Dibos
-#    Last change on 12/13/23, 3:34 PM
-#    Last change by Sina
+#     Copyright (c) 2024.
+#     Developed by Sina Dibos
+#     Last change on 27.02.24, 15:45
+#     Last change by Sina
 #    *****************************************************************************
-import logging
-import math
-
 from .node import *
-from ..components.pump import Pump
-from ..components.heatPump import HeatPump
-from ..components.compressionChiller import CompressionChiller
-# from .utils.pipeline_function.friction_factor import *
-# from .utils.pipeline_function.outlet_temperature import *
-from .utils.gas_mixture.gas_mixture import *
-# from thermo import Mixture
-
 
 STANDARD_TEMPERATURE = 288.15
 STANDARD_PRESSURE = 101325
@@ -25,7 +14,7 @@ STANDARD_PRESSURE = 101325
 
 class WasteHeatSource:
     """
-    Class for gas transmission pipelines
+    Class for waste heat sources
     """
 
     def __init__(self, waste_heat_index, inlet: Node, outlet: Node, cooling_demand_pri, T_sec, delta_T_pri, specific_heat_capacity=4184,

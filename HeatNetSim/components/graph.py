@@ -1,18 +1,15 @@
-#  #!/usr/bin/env python
-#  -*- coding: utf-8 -*-
-#  ******************************************************************************
-#    Copyright (c) 2023.
-#    Developed by Sina Dibos
-#    Last change on 12/13/23, 3:34 PM
-#    Last change by Sina
-#   *****************************************************************************
+#   #!/usr/bin/env python
+#   -*- coding: utf-8 -*-
+#   ******************************************************************************
+#     Copyright (c) 2024.
+#     Developed by Sina Dibos
+#     Last change on 27.02.24, 15:42
+#     Last change by Sina
+#    *****************************************************************************
 
-# libraries
 import pandas as pd
-import numpy as np
 import networkx as nx
 import matplotlib.pyplot as plt
-
 
 # I build a data set: 10 individuals and 5 variables for each
 ind1 = [5, 10, 3, 4, 8, 10, 12, 1, 9, 4]

@@ -1,19 +1,17 @@
-#  #!/usr/bin/env python
-#  -*- coding: utf-8 -*-
-#  ******************************************************************************
-#    Copyright (c) 2023.
-#    Developed by Sina Dibos
-#    Last change on 12/13/23, 3:34 PM
-#    Last change by Sina
-#   *****************************************************************************
+#   #!/usr/bin/env python
+#   -*- coding: utf-8 -*-
+#   ******************************************************************************
+#     Copyright (c) 2024.
+#     Developed by Sina Dibos
+#     Last change on 27.02.24, 15:43
+#     Last change by Sina
+#    *****************************************************************************
 from .utils.gas_mixture import *
-
 
 class Node:
     """
     Class to formulate nodes.
     """
-
     def __init__(self, node_index, flow=None, nodal_flow=None, pressure_pa=None, temperature=None, altitude=0, gas_composition={"Water": 1.0},
                  node_type='demand', delta_T_consumer=10, node_mode='neutral'):
         """

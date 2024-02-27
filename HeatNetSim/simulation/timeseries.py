@@ -1,21 +1,18 @@
 #   #!/usr/bin/env python
 #   -*- coding: utf-8 -*-
 #   ******************************************************************************
-#    Copyright (c) 2023.
-#    Developed by Sina Dibos
-#    Last change on 12/13/23, 3:34 PM
-#    Last change by Sina
+#     Copyright (c) 2024.
+#     Developed by Sina Dibos
+#     Last change on 27.02.24, 15:50
+#     Last change by Sina
 #    *****************************************************************************
 import pandas as pd
-import numpy as np
-from matplotlib import pyplot as plt
 from pathlib import Path
 import logging
 import copy
+import time
 
 from ..components.network import Network
-
-import time
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -53,7 +50,7 @@ def check_profiles(profiles):
 
 def run_snapshot(network, time_step):
     network.time_step = time_step
-    network = network.simulation(max_iter=1000, tol=0.001, underrelaxation_factor=2.)
+    network = network.simulation(max_iter=100, tol=0.001, underrelaxation_factor=2.)
     return network
 
 
@@ -95,36 +92,13 @@ def update_network_topology(network):
 
     return Network(nodes=remaining_nodes, pipelines=None, resistances=remaining_pipes)
 
-def simulation(t, full_network, results, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand, profiles_waste_heat_temp, error_log):
-    start = time.time()
-    full_network.ebu_warm = profiles_ebu_temp.iloc[t][1]
-    full_network.ebu_cold = profiles_ebu_temp.iloc[t][2]
-    for i in full_network.substations.keys():
-        full_network.substations[int(i)].heatPump.ebu_warm = full_network.ebu_warm
-        full_network.substations[int(i)].update_demands(profiles_heat.iloc[t][int(i)], profiles_cooling.iloc[t][int(i)])
-    # full_network.energyBalancingUnits[1].update_temp(profiles_ebu_temp.iloc[t][1], profiles_ebu_temp.iloc[t][2])
-    if full_network.wasteHeatSources is not None:
-        for i in full_network.wasteHeatSources.keys():
-            full_network.wasteHeatSources[int(i)].ebu_cold = full_network.ebu_cold
-            full_network.wasteHeatSources[int(i)].update_demands(0, profiles_waste_heat_demand.iloc[t][int(i)], profiles_waste_heat_temp.iloc[t][int(i)])
-    try:
-        start_simulation = time.time()
-        network = run_snapshot(full_network, t)
-        finish_simulation = time.time()
-    except RuntimeError:
-        error_log.append([full_network, profiles_heat.iloc[t]])
-    finish = time.time()
-
-    results = save_time_series_results(full_network, results, nodal_pressure=True, nodal_temperature=True, pipeline_massflow=True,
-                                       heating_flow=True, cooling_flow=True, demand_supply=True, elec_demand=True)
-
-    return full_network, results
-
 def run_time_series(network, file_heat=None, file_cooling=None, file_ebu_temp=None, file_waste_heat_demand=None, file_waste_heat_temp=None):
     # create a copy of the input network
     full_network = copy.deepcopy(network)
 
-    results_to_save = ["nodal_pressure", "nodal_temperature", "pipeline_massflow", "heating_flow", "cooling_flow", "demand_supply", "elec_demand"]
+    # results_to_save = ["nodal_pressure", "nodal_temperature", "pipeline_massflow", "heating_flow", "cooling_flow", "demand_supply", "elec_demand_HP_chiller", 'elec_demand_pump']
+    results_to_save = ["elec_demand_HP_chiller", 'elec_demand_pump']
+
     results = dict([(k, []) for k in results_to_save])
 
     # read profiles
@@ -164,25 +138,54 @@ def run_time_series(network, file_heat=None, file_cooling=None, file_ebu_temp=No
 
     return full_network, results, time_steps, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand, profiles_waste_heat_temp, error_log
 
-def save_time_series_results(network, results, nodal_pressure=True, nodal_temperature=True, pipeline_massflow=True,
-                             heating_flow=True, cooling_flow=True, demand_supply=True, elec_demand=True):
-    if nodal_pressure:
+def save_time_series_results(network, results, save_nodal_pressure=True, save_nodal_temperature=True, save_pipeline_massflow=True, save_heating_flow=True,
+                             save_cooling_flow=True, save_demand_supply=True, save_elec_demand_HP_chiller=True, save_elec_demand_pump=True):
+    if save_nodal_pressure:
         results["nodal_pressure"].append([node.pressure for node in network.nodes.values()])
-    if nodal_temperature:
+    if save_nodal_temperature:
         results["nodal_temperature"].append([node.temperature for node in network.nodes.values()])
-    if pipeline_massflow:
+    if save_pipeline_massflow:
         results["pipeline_massflow"].append([pipeline.flow_rate for pipeline in network.pipelines.values()])
 
     heating_flow, cooling_flow, p_el_HP, p_el_chiller, demand_supply, p_el_pump = network.calc_demand()
-    electricity_demand = p_el_HP + p_el_chiller
+    electricity_demand_HP_chiller = p_el_HP + p_el_chiller
+    electricity_demand_pump = p_el_pump
 
-    if heating_flow:
+    if save_heating_flow:
         results["heating_flow"].append([network.heating_flow])
-    if cooling_flow:
+    if save_cooling_flow:
         results["cooling_flow"].append([network.cooling_flow])
-    if demand_supply:
+    if save_demand_supply:
         results["demand_supply"].append([network.demand_supply])
-    if elec_demand:
-        results["elec_demand"].append([electricity_demand])
+    if save_elec_demand_HP_chiller:
+        results["elec_demand_HP_chiller"].append([electricity_demand_HP_chiller])
+    if save_elec_demand_pump:
+        results["elec_demand_pump"].append([electricity_demand_pump])
 
     return results
+
+def simulation(t, full_network, results, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand, profiles_waste_heat_temp, error_log):
+    start = time.time()
+    full_network.ebu_warm = profiles_ebu_temp.iloc[t][1]
+    full_network.ebu_cold = profiles_ebu_temp.iloc[t][2]
+    for i in full_network.substations.keys():
+        full_network.substations[int(i)].heatPump.ebu_warm = full_network.ebu_warm
+        full_network.substations[int(i)].update_demands(profiles_heat.iloc[t][int(i)], profiles_cooling.iloc[t][int(i)])
+    # full_network.energyBalancingUnits[1].update_temp(profiles_ebu_temp.iloc[t][1], profiles_ebu_temp.iloc[t][2])
+    if full_network.wasteHeatSources is not None:
+        for i in full_network.wasteHeatSources.keys():
+            full_network.wasteHeatSources[int(i)].ebu_cold = full_network.ebu_cold
+            full_network.wasteHeatSources[int(i)].update_demands(0, profiles_waste_heat_demand.iloc[t][int(i)], profiles_waste_heat_temp.iloc[t][int(i)])
+    try:
+        start_simulation = time.time()
+        network = run_snapshot(full_network, t)
+        finish_simulation = time.time()
+    except RuntimeError:
+        error_log.append([full_network, profiles_heat.iloc[t]])
+    finish = time.time()
+
+    results = save_time_series_results(full_network, results, save_nodal_pressure=False, save_nodal_temperature=False, save_pipeline_massflow=False, save_heating_flow=False,
+                                       save_cooling_flow=False, save_demand_supply=False, save_elec_demand_HP_chiller=True, save_elec_demand_pump=True)
+
+    return full_network, results
+

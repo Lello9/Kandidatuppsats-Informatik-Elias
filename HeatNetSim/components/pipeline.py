@@ -1,16 +1,11 @@
 #   #!/usr/bin/env python
 #   -*- coding: utf-8 -*-
 #   ******************************************************************************
-#    Copyright (c) 2023.
-#    Developed by Sina Dibos
-#    Last change on 12/13/23, 3:34 PM
-#    Last change by Sina
+#     Copyright (c) 2024.
+#     Developed by Sina Dibos
+#     Last change on 27.02.24, 15:43
+#     Last change by Sina
 #    *****************************************************************************
-import logging
-import math
-import pandas as pd
-from pathlib import Path
-
 from .node import *
 from .utils.gas_mixture.gas_mixture import *
 

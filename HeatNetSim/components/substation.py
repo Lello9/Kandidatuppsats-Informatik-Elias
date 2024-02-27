@@ -1,31 +1,22 @@
 #   #!/usr/bin/env python
 #   -*- coding: utf-8 -*-
 #   ******************************************************************************
-#    Copyright (c) 2023.
-#    Developed by Sina Dibos
-#    Last change on 12/13/23, 3:34 PM
-#    Last change by Sina
+#     Copyright (c) 2024.
+#     Developed by Sina Dibos
+#     Last change on 27.02.24, 15:45
+#     Last change by Sina
 #    *****************************************************************************
-import logging
-import math
-
 from .node import *
 from ..components.pump import Pump
 from ..components.heatPump import HeatPump
 from ..components.compressionChiller import CompressionChiller
-# from .utils.pipeline_function.friction_factor import *
-# from .utils.pipeline_function.outlet_temperature import *
-from .utils.gas_mixture.gas_mixture import *
-# from thermo import Mixture
-
 
 STANDARD_TEMPERATURE = 288.15
 STANDARD_PRESSURE = 101325
 
-
 class Substation:
     """
-    Class for gas transmission pipelines
+    Class for substations
     """
 
     def __init__(self, substation_index, inlet: Node, outlet: Node, heat_demand_consumer, heat_demand_pri, cooling_demand_consumer, cooling_demand_pri,
@@ -34,10 +25,10 @@ class Substation:
         """
         original: ambient_temp = 288.15
 
-        :param inlet: Pump inlet node
-        :param outlet: Pump outlet node
-        :param ambient_temp: Pump surrounding temperature [K]
-        :param ambient_pressure: Pump surrounding temperature [Pa]
+        :param inlet: Substation inlet node
+        :param outlet: Substation outlet node
+        :param ambient_temp: Substation surrounding temperature [K]
+        :param ambient_pressure: Substation surrounding temperature [Pa]
         """
 
         self.index = substation_index
