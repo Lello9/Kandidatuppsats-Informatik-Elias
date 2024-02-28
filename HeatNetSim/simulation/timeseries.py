@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 27.02.24, 15:50
+#     Last change on 28.02.24, 12:14
 #     Last change by Sina
 #    *****************************************************************************
 import pandas as pd
@@ -166,16 +166,16 @@ def save_time_series_results(network, results, save_nodal_pressure=True, save_no
 
 def simulation(t, full_network, results, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand, profiles_waste_heat_temp, error_log):
     start = time.time()
-    full_network.ebu_warm = profiles_ebu_temp.iloc[t][1]
-    full_network.ebu_cold = profiles_ebu_temp.iloc[t][2]
+    full_network.ebu_warm = profiles_ebu_temp['warm'].iloc[t]
+    full_network.ebu_cold = profiles_ebu_temp['cold'].iloc[t]
     for i in full_network.substations.keys():
         full_network.substations[int(i)].heatPump.ebu_warm = full_network.ebu_warm
-        full_network.substations[int(i)].update_demands(profiles_heat.iloc[t][int(i)], profiles_cooling.iloc[t][int(i)])
-    # full_network.energyBalancingUnits[1].update_temp(profiles_ebu_temp.iloc[t][1], profiles_ebu_temp.iloc[t][2])
+        full_network.substations[int(i)].update_demands(profiles_heat[str(profiles_heat.columns[i])].iloc[t], profiles_cooling[str(profiles_cooling.columns[i])].iloc[t])
     if full_network.wasteHeatSources is not None:
         for i in full_network.wasteHeatSources.keys():
             full_network.wasteHeatSources[int(i)].ebu_cold = full_network.ebu_cold
-            full_network.wasteHeatSources[int(i)].update_demands(0, profiles_waste_heat_demand.iloc[t][int(i)], profiles_waste_heat_temp.iloc[t][int(i)])
+            full_network.wasteHeatSources[int(i)].update_demands(0, profiles_waste_heat_demand[str(profiles_waste_heat_demand.columns[i])].iloc[t],
+                                                                 profiles_waste_heat_temp[str(profiles_waste_heat_temp.columns[i])].iloc[t])
     try:
         start_simulation = time.time()
         network = run_snapshot(full_network, t)
