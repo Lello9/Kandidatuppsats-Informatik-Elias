@@ -1,10 +1,14 @@
-# import sys
-# import os
-# sys.path.append(os.path.dirname(__file__))
+#   #!/usr/bin/env python
+#   -*- coding: utf-8 -*-
+#   ******************************************************************************
+#     Copyright (c) 2024.
+#     Developed by Sina Dibos
+#     Last change on 28.02.24, 12:51
+#     Last change by Sina
+#    *****************************************************************************
 
 import HeatNetSim as hns
 from pathlib import Path
-import numpy as np
 import pandas as pd
 
 # read in data for demands
@@ -18,16 +22,15 @@ time_series_waste_heat_temp = None
 network = hns.create_network_from_csv(Path('.'))
 
 # prepare simulation
-network, results, time_steps, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand, profiles_waste_heat_temp = hns.timeseries.run_time_series\
-    (network, time_series_heat, time_series_cooling, time_series_ebu_temp, time_series_waste_heat_demand, time_series_waste_heat_temp)
+network, results, time_steps, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand, profiles_waste_heat_temp, error_log = \
+    hns.run_time_series(network, time_series_heat, time_series_cooling, time_series_ebu_temp, time_series_waste_heat_demand, time_series_waste_heat_temp)
 
 # start simulation
 for t in time_steps:
-    network, results = hns.simulation(t, network, results, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand, profiles_waste_heat_temp)
+    network, results = hns.simulation(t, network, results, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand, profiles_waste_heat_temp, error_log)
 print(f"time series running completed")
 
-results_pressure = pd.DataFrame(data=results['nodal_pressure'])
-results_flow_rate = pd.DataFrame(data=results['pipeline_flowrate'])
-
-print(results_pressure)
-print(results_flow_rate)
+# save data in csv
+results = pd.DataFrame(data=results)
+print(results)
+results.to_csv(Path("./data/output/results.csv"))
