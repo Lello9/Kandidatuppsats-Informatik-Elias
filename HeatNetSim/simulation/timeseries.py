@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 28.02.24, 12:14
+#     Last change on 08.03.24, 15:30
 #     Last change by Sina
 #    *****************************************************************************
 import pandas as pd
@@ -97,7 +97,7 @@ def run_time_series(network, file_heat=None, file_cooling=None, file_ebu_temp=No
     full_network = copy.deepcopy(network)
 
     # results_to_save = ["nodal_pressure", "nodal_temperature", "pipeline_massflow", "heating_flow", "cooling_flow", "demand_supply", "elec_demand_HP_chiller", 'elec_demand_pump']
-    results_to_save = ["elec_demand_HP_chiller", 'elec_demand_pump']
+    results_to_save = ["elec_demand_HP_chiller_all", 'elec_demand_pump_all', 'elec_demand_HP_chiller_single']
 
     results = dict([(k, []) for k in results_to_save])
 
@@ -139,17 +139,20 @@ def run_time_series(network, file_heat=None, file_cooling=None, file_ebu_temp=No
     return full_network, results, time_steps, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand, profiles_waste_heat_temp, error_log
 
 def save_time_series_results(network, results, save_nodal_pressure=True, save_nodal_temperature=True, save_pipeline_massflow=True, save_heating_flow=True,
-                             save_cooling_flow=True, save_demand_supply=True, save_elec_demand_HP_chiller=True, save_elec_demand_pump=True):
+                             save_cooling_flow=True, save_demand_supply=True, save_elec_demand_HP_chiller_all=True, save_elec_demand_pump_all=True,
+                             save_elec_demand_HP_chiller_single=True):
     if save_nodal_pressure:
         results["nodal_pressure"].append([node.pressure for node in network.nodes.values()])
     if save_nodal_temperature:
         results["nodal_temperature"].append([node.temperature for node in network.nodes.values()])
     if save_pipeline_massflow:
         results["pipeline_massflow"].append([pipeline.flow_rate for pipeline in network.pipelines.values()])
+    if save_elec_demand_HP_chiller_single:
+        results["elec_demand_HP_chiller_single"].append([(substation.heatPump.P_el + substation.compressionChiller.P_el) for substation in network.substations.values()])
 
     heating_flow, cooling_flow, p_el_HP, p_el_chiller, demand_supply, p_el_pump = network.calc_demand()
-    electricity_demand_HP_chiller = p_el_HP + p_el_chiller
-    electricity_demand_pump = p_el_pump
+    electricity_demand_HP_chiller_all = p_el_HP + p_el_chiller
+    electricity_demand_pump_all = p_el_pump
 
     if save_heating_flow:
         results["heating_flow"].append([network.heating_flow])
@@ -157,10 +160,10 @@ def save_time_series_results(network, results, save_nodal_pressure=True, save_no
         results["cooling_flow"].append([network.cooling_flow])
     if save_demand_supply:
         results["demand_supply"].append([network.demand_supply])
-    if save_elec_demand_HP_chiller:
-        results["elec_demand_HP_chiller"].append([electricity_demand_HP_chiller])
-    if save_elec_demand_pump:
-        results["elec_demand_pump"].append([electricity_demand_pump])
+    if save_elec_demand_HP_chiller_all:
+        results["elec_demand_HP_chiller_all"].append([electricity_demand_HP_chiller_all])
+    if save_elec_demand_pump_all:
+        results["elec_demand_pump_all"].append([electricity_demand_pump_all])
 
     return results
 
@@ -168,6 +171,7 @@ def simulation(t, full_network, results, profiles_ebu_temp, profiles_heat, profi
     start = time.time()
     full_network.ebu_warm = profiles_ebu_temp['warm'].iloc[t]
     full_network.ebu_cold = profiles_ebu_temp['cold'].iloc[t]
+
     for i in full_network.substations.keys():
         full_network.substations[int(i)].heatPump.ebu_warm = full_network.ebu_warm
         full_network.substations[int(i)].update_demands(profiles_heat[str(profiles_heat.columns[i])].iloc[t], profiles_cooling[str(profiles_cooling.columns[i])].iloc[t])
@@ -184,8 +188,9 @@ def simulation(t, full_network, results, profiles_ebu_temp, profiles_heat, profi
         error_log.append([full_network, profiles_heat.iloc[t]])
     finish = time.time()
 
-    results = save_time_series_results(full_network, results, save_nodal_pressure=False, save_nodal_temperature=False, save_pipeline_massflow=False, save_heating_flow=False,
-                                       save_cooling_flow=False, save_demand_supply=False, save_elec_demand_HP_chiller=True, save_elec_demand_pump=True)
+    results = save_time_series_results(full_network, results, save_nodal_pressure=False, save_nodal_temperature=False, save_pipeline_massflow=False,
+                                       save_heating_flow=False, save_cooling_flow=False, save_demand_supply=False, save_elec_demand_HP_chiller_all=True,
+                                       save_elec_demand_pump_all=True, save_elec_demand_HP_chiller_single=True)
 
     return full_network, results
 

@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 27.02.24, 15:42
+#     Last change on 07.03.24, 08:43
 #     Last change by Sina
 #    *****************************************************************************
 import random
@@ -11,6 +11,7 @@ import sys
 from .utils.utils import *
 from .pipeline import *
 import time
+import numpy as np
 
 np.set_printoptions(threshold=sys.maxsize)
 
@@ -443,7 +444,6 @@ class Network:
             delta_flow = f_target - nodal_flow
 
             delta_flow = [delta_flow[i] for i in range(len(delta_flow)) if i + 1 not in self.non_junction_nodes]
-
             delta_p = np.linalg.solve(j_mat, delta_flow) # np.linalg.solve() uses LU decomposition as default
             delta_p /= underrelaxation_factor
             logging.debug(delta_p)
