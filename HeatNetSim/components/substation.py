@@ -3,13 +3,14 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 15.03.24, 08:14
+#     Last change on 15.03.24, 14:44
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
 from ..components.pump import Pump
 from ..components.heatPump import HeatPump
 from ..components.compressionChiller import CompressionChiller
+from ..components.storage import Storage
 
 STANDARD_TEMPERATURE = 288.15
 STANDARD_PRESSURE = 101325
@@ -64,9 +65,10 @@ class Substation:
     def update_demands(self, heat_demand, cooling_demand):
         if self.heat_exchange == 'heat_pump':
             self.heat_demand_consumer = heat_demand
+            self.heatPump.heat_demand_consumer = heat_demand
             if heat_demand == 0:
                 self.heat_demand_pri = heat_demand
-            self.heatPump.condensing_heat = heat_demand
+            # self.heatPump.condensing_heat = heat_demand
         elif self.heat_exchange == 'heat_exchanger':
             self.heat_demand_pri = heat_demand
             self.heatPump.heat_demand_pri = heat_demand
@@ -94,7 +96,7 @@ class Substation:
                 self.flow_rate_heat = self.heat_demand_pri / (self.specific_heat_capacity * self.delta_T_pri)
             else:
                 self.flow_rate_heat = 0.001
-                print(f"Heating flow rate could not be calculated!")
+                # print(f"Heating flow rate could not be calculated!")
         elif self.heatPump.heat_pump_on == True:
             evaporation_heat = self.heatPump.calc_evaporation_heat()
             self.flow_rate_heat = evaporation_heat / (self.specific_heat_capacity * self.delta_T_pri)

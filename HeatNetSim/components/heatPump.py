@@ -3,10 +3,11 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 27.02.24, 15:42
+#     Last change on 15.03.24, 14:14
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
+from ..components.storage import Storage
 
 class HeatPump:
     """
@@ -21,6 +22,7 @@ class HeatPump:
         self.outlet_index = outlet.index
 
         self.condensing_heat = heat_demand_consumer
+        self.heat_demand_consumer = heat_demand_consumer
         self.heat_demand_pri = heat_demand_pri
 
         self.T_sec = T_sec
@@ -31,12 +33,14 @@ class HeatPump:
 
         self.P_el = 0
 
+        self.storage = Storage(storage_index=self.index, inlet=self.inlet, outlet=self.outlet)
+
     def set_heat_pump_on(self):
         heat_pump_on = False
-        if self.condensing_heat is not None and self.condensing_heat > 0.1:
+        condensing_heat = self.calc_condensing_heat()
+        if condensing_heat is not None and condensing_heat > 0.1:
             heat_pump_on = True
         self.heat_pump_on = heat_pump_on
-
         return heat_pump_on
 
     def calc_power_consumption(self):
@@ -44,8 +48,17 @@ class HeatPump:
         self.P_el = P_el
         return P_el
 
+    def calc_condensing_heat(self):
+        condensing_heat = self.heat_demand_consumer - self.storage.calc_thermal_power()
+        condensing_heat = max(0, condensing_heat) # set lower limit of condensing heat to 0 --> if the heating demand
+        # is smaller than the maximum energy from storage
+        self.condensing_heat = condensing_heat
+        return condensing_heat
+
     def calc_evaporation_heat(self):
-        evaporation_heat = self.condensing_heat - self.calc_power_consumption()
+        condensing_heat = self.calc_condensing_heat()
+        power = self.calc_power_consumption()
+        evaporation_heat = condensing_heat - power
         self.evaporation_heat = evaporation_heat
         return evaporation_heat
 
