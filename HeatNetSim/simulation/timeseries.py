@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 15.03.24, 12:21
+#     Last change on 16.03.24, 11:10
 #     Last change by Sina
 #    *****************************************************************************
 import pandas as pd
@@ -100,7 +100,7 @@ def run_time_series(network, file_heat=None, file_cooling=None, file_ebu_temp=No
     full_network = copy.deepcopy(network)
 
     results_to_save = ["nodal_pressure", "nodal_temperature", "pipeline_massflow", "heating_flow", "cooling_flow",
-                       "demand_supply", "elec_demand_HP_chiller_all", 'elec_demand_pump_all']
+                       "demand_supply", "elec_demand_HP_chiller_all", 'elec_demand_pump_all', 'state_of_charge_storage']
     # results_to_save = ["elec_demand_HP_chiller_all", 'elec_demand_pump_all', 'elec_demand_HP_chiller_single']
 
     results = dict([(k, []) for k in results_to_save])
@@ -149,7 +149,8 @@ def run_time_series(network, file_heat=None, file_cooling=None, file_ebu_temp=No
 def save_time_series_results(network, results, save_nodal_pressure=True, save_nodal_temperature=True,
                              save_pipeline_massflow=True, save_heating_flow=True, save_cooling_flow=True,
                              save_demand_supply=True, save_elec_demand_HP_chiller_all=True,
-                             save_elec_demand_pump_all=True, save_elec_demand_HP_chiller_single=True):
+                             save_elec_demand_pump_all=True, save_elec_demand_HP_chiller_single=True,
+                             save_state_of_charge_storage=True):
     if save_nodal_pressure:
         results["nodal_pressure"].append([node.pressure for node in network.nodes.values()])
     if save_nodal_temperature:
@@ -159,6 +160,9 @@ def save_time_series_results(network, results, save_nodal_pressure=True, save_no
     if save_elec_demand_HP_chiller_single:
         results["elec_demand_HP_chiller_single"].append([(substation.heatPump.P_el + substation.compressionChiller.P_el)
                                                          for substation in network.substations.values()])
+    if save_state_of_charge_storage:
+        results["state_of_charge_storage"].append([substation.heatPump.storage.calc_state_of_charge() for substation in
+                                                   network.substations.values()])
 
     heating_flow, cooling_flow, p_el_HP, p_el_chiller, demand_supply, p_el_pump = network.calc_demand()
     electricity_demand_HP_chiller_all = p_el_HP + p_el_chiller
@@ -204,7 +208,8 @@ def simulation(t, full_network, results, profiles_ebu_temp, profiles_heat, profi
     results = save_time_series_results(full_network, results, save_nodal_pressure=True, save_nodal_temperature=True,
                                        save_pipeline_massflow=True, save_heating_flow=True, save_cooling_flow=True,
                                        save_demand_supply=True, save_elec_demand_HP_chiller_all=True,
-                                       save_elec_demand_pump_all=True, save_elec_demand_HP_chiller_single=False)
+                                       save_elec_demand_pump_all=True, save_elec_demand_HP_chiller_single=False,
+                                       save_state_of_charge_storage=True)
 
     return full_network, results
 

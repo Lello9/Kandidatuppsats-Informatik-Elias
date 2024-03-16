@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 15.03.24, 14:14
+#     Last change on 16.03.24, 10:49
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -49,7 +49,7 @@ class HeatPump:
         return P_el
 
     def calc_condensing_heat(self):
-        condensing_heat = self.heat_demand_consumer - self.storage.calc_thermal_power()
+        condensing_heat = self.heat_demand_consumer - self.storage.calc_Q_flow()
         condensing_heat = max(0, condensing_heat) # set lower limit of condensing heat to 0 --> if the heating demand
         # is smaller than the maximum energy from storage
         self.condensing_heat = condensing_heat

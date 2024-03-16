@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 15.03.24, 17:08
+#     Last change on 16.03.24, 13:29
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -12,7 +12,8 @@ class Storage:
     """
     Class to formulate thermal storage.
     """
-    def __init__(self, storage_index, inlet: Node, outlet: Node, ambient_temp=282, specific_heat_capacity=4184, density=995, volume_storage=100):
+    def __init__(self, storage_index, inlet: Node, outlet: Node, ambient_temp=282, specific_heat_capacity=4184,
+                 density=995, volume_storage=50):
 
         self.index = storage_index
         self.inlet = inlet
@@ -45,31 +46,54 @@ class Storage:
             mode = 'charge' # at night
         elif time_step_day >= time_start_decharging and time_step_day <= time_stop_decharging:
             mode = 'decharge' # during day
-            print(f"zeit: {time_step_day}")
-            print(f"time start decharging: {time_start_decharging}")
-            exit()
 
         self.mode = mode
         return mode
 
-    def calc_thermal_power_max(self):
-        delta_T_storage = 30
-        charging_time = 9 * 3600 # 9 h, equal to decharging time
-        energy = self.volume_storage * self.density * self.specific_heat_capacity * delta_T_storage # kJ
-        thermal_power_max = energy / charging_time
-        return thermal_power_max
+    def calc_thermal_energy(self):
+        delta_T_storage = 5
+        thermal_energy = self.volume_storage * self.density * self.specific_heat_capacity * delta_T_storage # kJ
+        if self.time_step == 0:
+            self.state_of_charge = thermal_energy
+        return thermal_energy
 
     def calc_thermal_power(self):
-        thermal_load = 50000 # x W for charging over night and decharging over day
-        mode = self.get_mode()
-        if mode == 'neutral':
-            thermal_power = 0
-        elif mode == 'decharge':
-            thermal_power = thermal_load
-        elif mode == 'charge':
-            thermal_power = - thermal_load
+        charging_time = 9 * 3600 # 9 h, equal to decharging time
+        safety_factor = 5000
+        thermal_power = (self.calc_thermal_energy() - safety_factor) / charging_time
+        # thermal_power = 50000
         self.thermal_power = thermal_power
         return thermal_power
+
+    def calc_Q_flow(self):
+        thermal_power = self.calc_thermal_power()
+        mode = self.get_mode()
+        if mode == 'neutral':
+            Q_flow = 0
+        elif mode == 'decharge':
+            Q_flow = thermal_power
+        elif mode == 'charge':
+            Q_flow = - thermal_power
+        self.Q_flow = Q_flow
+        return Q_flow
+
+    def calc_state_of_charge(self):
+        # get value of state of charge of prior time step
+        state_of_charge_his = self.state_of_charge
+        if self.mode == 'charge':
+            state_of_charge = state_of_charge_his + abs(self.Q_flow) * self.delta_t
+        elif self.mode == 'decharge':
+            state_of_charge = state_of_charge_his - abs(self.Q_flow) * self.delta_t
+        elif self.mode == 'neutral':
+            state_of_charge = state_of_charge_his
+
+        if state_of_charge < 0:
+            print('State of charge is negativ!')
+            exit()
+
+        # update value of state of charge
+        self.state_of_charge = state_of_charge
+        return state_of_charge
 
     # def calc_heat_losses(self):
     #     Q_flow_loss = self.specific_heat_capacity * self.mass_storage / self.delta_t * (self.T_inside - self.ambient_temp)
