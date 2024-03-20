@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 27.02.24, 15:15
+#     Last change on 20.03.24, 14:25
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -12,7 +12,8 @@ class CompressionChiller:
     """
     Class to formulate compression chiller.
     """
-    def __init__(self, chiller_index, inlet: Node, outlet: Node, ambient_temp=282, cooling_demand_pri=None, cooling_demand_consumer=None, T_sec=279.15, delta_T_sec=None, delta_T_pri=None):
+    def __init__(self, chiller_index, inlet: Node, outlet: Node, ambient_temp=282, cooling_demand_pri=None,
+                 cooling_demand_consumer=None, T_sec=279.15, delta_T_sec=None, delta_T_pri=None):
 
         self.index = chiller_index
         self.inlet = inlet

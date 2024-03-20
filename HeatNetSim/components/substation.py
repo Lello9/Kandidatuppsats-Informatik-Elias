@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 15.03.24, 14:44
+#     Last change on 20.03.24, 10:41
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -20,8 +20,9 @@ class Substation:
     Class for substations
     """
 
-    def __init__(self, substation_index, inlet: Node, outlet: Node, heat_demand_consumer, heat_demand_pri, cooling_demand_consumer, cooling_demand_pri,
-                 T_sec, delta_T_sec, delta_T_pri, heat_exchange, cooling_exchange, specific_heat_capacity=4184, ambient_temp=282.15, ambient_pressure=101325):
+    def __init__(self, substation_index, inlet: Node, outlet: Node, heat_demand_consumer, heat_demand_pri,
+                 cooling_demand_consumer, cooling_demand_pri, T_sec, delta_T_sec, delta_T_pri, heat_exchange,
+                 cooling_exchange, specific_heat_capacity=4184, ambient_temp=282.15, ambient_pressure=101325):
 
         """
         original: ambient_temp = 288.15
@@ -56,10 +57,13 @@ class Substation:
 
         self.flow_rate = None
 
-        self.heatPump = HeatPump(heat_pump_index=self.index, inlet=self.inlet, outlet=self.outlet, heat_demand_pri=self.heat_demand_pri, heat_demand_consumer=self.heat_demand_consumer,
+        self.heatPump = HeatPump(heat_pump_index=self.index, inlet=self.inlet, outlet=self.outlet,
+                                 heat_demand_pri=self.heat_demand_pri, heat_demand_consumer=self.heat_demand_consumer,
                                  T_sec=T_sec, delta_T_sec=delta_T_sec, delta_T_pri=delta_T_pri)
-        self.compressionChiller = CompressionChiller(chiller_index=self.index, inlet=self.inlet, outlet=self.outlet, cooling_demand_pri=cooling_demand_pri,
-                                                     cooling_demand_consumer=cooling_demand_consumer, T_sec=T_sec, delta_T_sec=delta_T_sec, delta_T_pri=delta_T_pri)
+        self.compressionChiller = CompressionChiller(chiller_index=self.index, inlet=self.inlet, outlet=self.outlet,
+                                                     cooling_demand_pri=cooling_demand_pri,
+                                                     cooling_demand_consumer=cooling_demand_consumer, T_sec=T_sec,
+                                                     delta_T_sec=delta_T_sec, delta_T_pri=delta_T_pri)
         self.pump = Pump(inlet=self.inlet, outlet=self.outlet, flow_rate=self.flow_rate)
 
     def update_demands(self, heat_demand, cooling_demand):

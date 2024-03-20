@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 07.03.24, 08:43
+#     Last change on 20.03.24, 14:25
 #     Last change by Sina
 #    *****************************************************************************
 import random
@@ -41,7 +41,8 @@ class Network:
         self.substations = substations
         self.wasteHeatSources = wasteHeatSources
         self.energyBalancingUnits = energyBalancingUnits
-        self.connections, self.connections_pipelines, self.connections_substations, self.connections_wasteHeatSources, self.connections_energybalancingunit = self.all_edge_components()
+        (self.connections, self.connections_pipelines, self.connections_substations, self.connections_wasteHeatSources,
+         self.connections_energybalancingunit) = self.all_edge_components()
         self.reference_nodes = self.find_reference_nodes()
         self.non_junction_nodes = self.find_non_junction_nodes()
         self.junction_nodes = self.find_junction_nodes()
@@ -90,7 +91,8 @@ class Network:
         print(f"number waste heat sources: {len(connections_wasteHeatSources)}")
         print(f"number energy balancing units: {len(connections_energyBalancingUnit)}")
 
-        return connections, connections_pipelines, connections_substations, connections_wasteHeatSources, connections_energyBalancingUnit
+        return (connections, connections_pipelines, connections_substations, connections_wasteHeatSources,
+                connections_energyBalancingUnit)
 
     def mapping_of_connections(self):
         n_nodes = len(self.nodes.values())
@@ -207,10 +209,14 @@ class Network:
         pressure_init = [node.pressure for node in nodes.values()]
         for i in range(len(pressure_init)):
             if pressure_init[i] == None:
-                if abs(self.nodes[self.energyBalancingUnits[1].inlet_index].pressure - self.nodes[self.energyBalancingUnits[1].outlet_index].pressure) < 1000:
-                    pressure_init[i] = random.uniform(self.nodes[self.energyBalancingUnits[1].inlet_index].pressure, self.nodes[self.energyBalancingUnits[1].outlet_index].pressure + 100000)
+                if abs(self.nodes[self.energyBalancingUnits[1].inlet_index].pressure -
+                       self.nodes[self.energyBalancingUnits[1].outlet_index].pressure) < 1000:
+                    pressure_init[i] = random.uniform(self.nodes[self.energyBalancingUnits[1].inlet_index].pressure,
+                                                      self.nodes[self.energyBalancingUnits[1].outlet_index].pressure +
+                                                      100000)
                 else:
-                    pressure_init[i] = random.uniform(self.nodes[self.energyBalancingUnits[1].inlet_index].pressure, self.nodes[self.energyBalancingUnits[1].outlet_index].pressure)
+                    pressure_init[i] = random.uniform(self.nodes[self.energyBalancingUnits[1].inlet_index].pressure,
+                                                      self.nodes[self.energyBalancingUnits[1].outlet_index].pressure)
 
         return pressure_init
 
@@ -237,8 +243,8 @@ class Network:
         if self.wasteHeatSources is not None:
             mass_flow_total += self.wasteHeatSources[1].flow_rate
 
-        nodes[int(energyBalancingUnits[1].inlet_index)].flow = mass_flow_total # node with energy supply unit, cold side
-        nodes[int(energyBalancingUnits[1].outlet_index)].flow = - mass_flow_total  # node with energy supply unit, warm side
+        nodes[int(energyBalancingUnits[1].inlet_index)].flow = mass_flow_total # cold side
+        nodes[int(energyBalancingUnits[1].outlet_index)].flow = - mass_flow_total  # warm side
 
         nodal_flow_init = [x.flow if x.flow is not None else 0 for x in nodes.values()]
 
@@ -257,18 +263,22 @@ class Network:
                 self.nodes[i + 1].inflow_time = None
                 if nodal_flow_init[self.energyBalancingUnits[1].inlet_index - 1] > 0: # heating mode
                     self.nodes[self.energyBalancingUnits[1].outlet_index].inflow_time = 0
-                    self.nodes[(np.where(connection_matrix[self.energyBalancingUnits[1].outlet_index - 1] == 1)[0] + 1).item()].inflow_time = 0
+                    self.nodes[(np.where(connection_matrix[self.energyBalancingUnits[1].outlet_index - 1] == 1)[0] + 1)
+                    .item()].inflow_time = 0
                 elif nodal_flow_init[self.energyBalancingUnits[1].outlet_index - 1] > 0: # cooling mode
                     self.nodes[self.energyBalancingUnits[1].inlet_index].inflow_time = 0
-                    self.nodes[(np.where(connection_matrix[self.energyBalancingUnits[1].inlet_index - 1] == 1)[0] + 1).item()].inflow_time = 0
+                    self.nodes[(np.where(connection_matrix[self.energyBalancingUnits[1].inlet_index - 1] == 1)[0] + 1).
+                    item()].inflow_time = 0
 
         for i in range(len(self.substations)):
             if nodal_flow_init[self.energyBalancingUnits[1].inlet_index - 1] > 0:  # heating mode
                 self.nodes[self.substations[i + 1].outlet_index].inflow_time = 0
-                self.nodes[(np.where(connection_matrix[self.substations[i + 1].outlet_index - 1] == 1)[0] + 1).item()].inflow_time = 0
+                (self.nodes[(np.where(connection_matrix[self.substations[i + 1].outlet_index - 1] == 1)[0] + 1).item()].
+                 inflow_time) = 0
             elif nodal_flow_init[self.energyBalancingUnits[1].outlet_index - 1] > 0:  # cooling mode
                 self.nodes[self.substations[i + 1].inlet_index].inflow_time = 0
-                self.nodes[(np.where(connection_matrix[self.substations[i + 1].inlet_index - 1] == 1)[0] + 1).item()].inflow_time = 0
+                (self.nodes[(np.where(connection_matrix[self.substations[i + 1].inlet_index - 1] == 1)[0] + 1).item()].
+                 inflow_time) = 0
 
         # pressure initialization
         pressure_init = [x.pressure for x in nodes.values()]
@@ -294,6 +304,8 @@ class Network:
         elif nodal_flow_init[self.energyBalancingUnits[1].outlet_index - 1] > 0:  # cooling mode
             self.reference_node_ebu = self.energyBalancingUnits[1].inlet_index
             temperature_init[self.reference_node_ebu - 1] = self.ebu_cold
+            if self.time_step == 0:
+                temperature_init[self.energyBalancingUnits[1].outlet_index - 1] = self.ebu_warm
 
         return nodal_flow_init, pressure_init, temperature_init
 
@@ -432,7 +444,7 @@ class Network:
             mapping_connections = self.mapping_of_connections()
 
             #################################################
-            # set previous temperature value of energy balancing unit to check if temperature step in energy balancing unit occurs
+            # set previous temperature value of ebu to check if temperature step in energy balancing unit occurs
             self.ebu_warm_prev = self.nodes[int(self.energyBalancingUnits[1].outlet_index)].temperature
             self.ebu_cold_prev = self.nodes[int(self.energyBalancingUnits[1].inlet_index)].temperature
 
@@ -484,11 +496,10 @@ class Network:
         logger.info(f'Simulation converges in {n_iter} iterations.')
         # logger.info(p)
 
-        # temperature calculation, run through temperature calculation until no changes in nodal_gas_inflow_temperature any more
-        nodal_gas_inflow_temperature = calculate_nodal_inflow_states(self.nodes, self.connections, self.connections_energybalancingunit,
-                                                                         mapping_connections, f_mat, time_step, self.delta_t, self.time_step_reset)
+        nodal_gas_inflow_temperature = (calculate_nodal_inflow_states
+                                        (self.nodes, self.connections, self.connections_energybalancingunit,
+                                         mapping_connections, f_mat, time_step, self.delta_t, self.time_step_reset))
 
-        # set previous temperature value of energy balancing unit to check if temperature step in energy balancing unit occurs
         self.ebu_warm_prev = self.nodes[int(self.energyBalancingUnits[1].outlet_index)].temperature
         self.ebu_cold_prev = self.nodes[int(self.energyBalancingUnits[1].inlet_index)].temperature
 
@@ -499,7 +510,8 @@ class Network:
                     self.nodes[i + 1].temperature = nodal_gas_inflow_temperature[i + 1]
             self.nodes[i + 1].temp_history[self.time_step * self.delta_t] = nodal_gas_inflow_temperature[i + 1]
 
-        self.heating_flow, self.cooling_flow, self.p_el_HP, self.p_el_chiller, self.demand_supply, self.p_el_pump = self.calc_demand()
+        self.heating_flow, self.cooling_flow, self.p_el_HP, self.p_el_chiller, self.demand_supply, self.p_el_pump = (
+            self.calc_demand())
 
         finish_simulation = time.time()
 

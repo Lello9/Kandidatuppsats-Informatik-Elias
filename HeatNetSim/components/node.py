@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 27.02.24, 15:43
+#     Last change on 20.03.24, 14:25
 #     Last change by Sina
 #    *****************************************************************************
 from .utils.gas_mixture import *
@@ -12,8 +12,9 @@ class Node:
     """
     Class to formulate nodes.
     """
-    def __init__(self, node_index, flow=None, nodal_flow=None, pressure_pa=None, temperature=None, altitude=0, gas_composition={"Water": 1.0},
-                 node_type='demand', delta_T_consumer=10, node_mode='neutral'):
+    def __init__(self, node_index, flow=None, nodal_flow=None, pressure_pa=None, temperature=None, altitude=0,
+                 gas_composition={"Water": 1.0}, node_type='demand', delta_T_consumer=10, node_mode='neutral'):
+
         """
         :param node_index: Node index
         :param flow: mass flow [kg/s]

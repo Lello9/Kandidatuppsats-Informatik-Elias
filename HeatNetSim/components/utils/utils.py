@@ -1,10 +1,10 @@
 #   #!/usr/bin/env python
 #   -*- coding: utf-8 -*-
 #   ******************************************************************************
-#    Copyright (c) 2023.
-#    Developed by Sina Dibos
-#    Last change on 12/13/23, 3:34 PM
-#    Last change by Sina
+#     Copyright (c) 2024.
+#     Developed by Sina Dibos
+#     Last change on 20.03.24, 14:25
+#     Last change by Sina
 #    *****************************************************************************
 import math
 
@@ -109,7 +109,8 @@ def gas_mixture_transportation(total_length, section_length, mass_flow, inlet_co
     composition = np.append(composition, inlet_composition)
     if (total_length / section_length).is_integer():
         for i in range(int(total_length / section_length)):
-            location[np.where((location >= i * section_length) & (location <= (i + 1) * section_length))] += time_step * velocity[i]
+            location[np.where((location >= i * section_length) & (location <= (i + 1) * section_length))] += (
+                    time_step * velocity[i])
     else:
         print("total length should be an integer multiple of section length.")
     return outlet_composition, location, composition
@@ -127,7 +128,8 @@ def temperature_transportation(total_length, section_length, mass_flow, inlet_te
     temperature = np.append(temperature, inlet_temperature)
     if (total_length / section_length).is_integer():
         for i in range(int(total_length / section_length)):
-            location[np.where((location >= i * section_length) & (location <= (i + 1) * section_length))] += time_step * velocity[i]
+            location[np.where((location >= i * section_length) & (location <= (i + 1) * section_length))] += (
+                    time_step * velocity[i])
     else:
         print("total length should be an integer multiple of section length.")
     return outlet_temperature, location, temperature
@@ -151,7 +153,8 @@ def calculate_junction_composition(outlet_mass_flow_1, outlet_mass_flow_2, gas_m
 
 #############################################################################################################
 
-def calculate_nodal_inflow_states(nodes, connections, connections_energybalancingunit, mapping_connections, flow_matrix, time_step, delta_t, time_step_reset):
+def calculate_nodal_inflow_states(nodes, connections, connections_energybalancingunit, mapping_connections, flow_matrix,
+                                  time_step, delta_t, time_step_reset):
     # real time
     time_real = (time_step + 1) * delta_t
     # real time updated in case of temperature step
@@ -174,13 +177,15 @@ def calculate_nodal_inflow_states(nodes, connections, connections_energybalancin
 
         for inlet_index in inflow_from_node:
             inflow_rate = flow_matrix[i_node-1][inlet_index-1]
-            if type(connections[mapping_connections[i_node-1][inlet_index-1]]) is HeatNetSim.components.pipeline.Pipeline:
+            if (type(connections[mapping_connections[i_node-1][inlet_index-1]]) is HeatNetSim.components.pipeline.
+                    Pipeline):
                 pipeline = connections[mapping_connections[i_node-1][inlet_index-1]]
                 if nodes[inlet_index].inflow_time is not None:
                     t_arrive = nodes[inlet_index].inflow_time + pipeline.length / abs(pipeline.calc_flow_velocity())
                     if time > t_arrive:
                         nodes[i_node].inflow_time = t_arrive
-                        time_history = ((time_real - (pipeline.length / abs(pipeline.calc_flow_velocity()))) // delta_t) * delta_t
+                        time_history = ((time_real -
+                                         (pipeline.length / abs(pipeline.calc_flow_velocity()))) // delta_t) * delta_t
                         if time_history not in nodes[inlet_index].temp_history.keys():
                             T_in = None
                         else:
@@ -190,7 +195,8 @@ def calculate_nodal_inflow_states(nodes, connections, connections_energybalancin
                         inflow_temperature = nodes[i_node].temperature
                 else:
                     inflow_temperature = nodes[i_node].temperature
-            elif type(connections[mapping_connections[i_node-1][inlet_index-1]]) is HeatNetSim.components.substation.Substation:
+            elif (type(connections[mapping_connections[i_node-1][inlet_index-1]]) is HeatNetSim.components.substation.
+                    Substation):
                 inflow_temperature = connections[mapping_connections[i_node - 1][inlet_index - 1]].calc_pipe_outlet_temp()
                 if nodes[inlet_index].inflow_time is not None and nodes[inlet_index].inflow_time > 0:
                     nodes[i_node].inflow_time = nodes[inlet_index].inflow_time
@@ -204,72 +210,3 @@ def calculate_nodal_inflow_states(nodes, connections, connections_energybalancin
 
     return nodal_gas_inflow_temperature
 
-
-# def calculate_nodal_inflow_states(nodes, connections, connections_energybalancingunit, mapping_connections, flow_matrix, time_step, delta_t, time_step_reset):
-#     # real time
-#     time_real = (time_step + 1) * delta_t
-#     # real time updated in case of temperature step
-#     time = (time_step - time_step_reset + 1) * delta_t
-#
-#     # print(f"time step reset: {time_step_reset}")
-#
-#     nodal_total_inflow = np.sum(np.where(flow_matrix > 0, flow_matrix, 0), axis=1)
-#
-#     nodal_gas_inflow_temperature = dict()
-#     i_nodes_dynamic = list()
-#
-#     for i_node, node in nodes.items():  # iterate over all nodes
-#         inflow_from_node = np.where(flow_matrix[i_node-1] > 0)[0]  # find the supplying nodes
-#         if len(inflow_from_node) == 0:
-#             pass
-#         else:
-#             inflow_from_node += 1
-#
-#         total_inflow = nodal_total_inflow[i_node-1]
-#         total_inflow_temperature_times_flow_rate = 0
-#
-#         for inlet_index in inflow_from_node:
-#             inflow_rate = flow_matrix[i_node-1][inlet_index-1]
-#             if type(connections[mapping_connections[i_node-1][inlet_index-1]]) is HeatNetSim.components.pipeline.Pipeline:
-#                 pipeline = connections[mapping_connections[i_node-1][inlet_index-1]]
-#                 # steady-state:
-#                 # inflow_temperature = pipeline.calc_pipe_outlet_temp(inlet_temp=None)
-#                 # dynamic:
-#                 if nodes[inlet_index].inflow_time is not None:
-#                     # t_arrive = nodes[inlet_index].inflow_time + (nodes[inlet_index].temperature - nodes[i_node].temperature) / \
-#                     #          (pipeline.calc_flow_velocity() * (nodes[inlet_index].temperature - nodes[i_node].temperature)) * pipeline.length # long version
-#                     t_arrive = nodes[inlet_index].inflow_time + pipeline.length / abs(pipeline.calc_flow_velocity())
-#                     if time > t_arrive:
-#                         nodes[i_node].inflow_time = t_arrive
-#                         time_history = ((time_real - (pipeline.length / abs(pipeline.calc_flow_velocity()))) // delta_t) * delta_t
-#                         if time_history not in nodes[inlet_index].temp_history.keys():
-#                             T_in = None
-#                         else:
-#                             T_in = nodes[inlet_index].temp_history[time_history if time_history > 0 else 0]
-#                         inflow_temperature = pipeline.calc_pipe_outlet_temp(inlet_temp=T_in)
-#                     else:
-#                         inflow_temperature = nodes[i_node].temperature
-#                 else:
-#                     inflow_temperature = nodes[i_node].temperature
-#             elif type(connections[mapping_connections[i_node-1][inlet_index-1]]) is HeatNetSim.components.substation.Substation:
-#                 inflow_temperature = connections[mapping_connections[i_node - 1][inlet_index - 1]].calc_pipe_outlet_temp()
-#                 if nodes[inlet_index].inflow_time is not None and nodes[inlet_index].inflow_time > 0:
-#                     nodes[i_node].inflow_time = nodes[inlet_index].inflow_time
-#             else:
-#                 inflow_temperature = connections[mapping_connections[i_node - 1][inlet_index - 1]].calc_pipe_outlet_temp()
-#
-#             # Sum up flow rate * temperature
-#             total_inflow_temperature_times_flow_rate += inflow_rate * inflow_temperature
-#
-#         nodal_gas_inflow_temperature[i_node] = total_inflow_temperature_times_flow_rate / total_inflow
-#
-#     return nodal_gas_inflow_temperature
-
-
-
-# def calc_nodal_demand_mass_flow(i_node, nodal_heat_demand, heat_capacity, delta_T_consumer):
-#     #demand_mass_flow = []
-#     #for i_node, node in nodes.items():  # iterate over all nodes
-#     demand_mass_flow = nodal_heat_demand / (heat_capacity * delta_T_consumer)
-#     #demand_mass_flow.append(nodal_heat_demand / (heat_capacity * delta_T_consumer))
-#     return demand_mass_flow

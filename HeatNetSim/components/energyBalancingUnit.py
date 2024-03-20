@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 27.02.24, 15:41
+#     Last change on 20.03.24, 14:25
 #     Last change by Sina
 #    *****************************************************************************
 
@@ -17,7 +17,8 @@ class EnergyBalancingUnit:
     Class for energy balancing unit
     """
 
-    def __init__(self, ebu_index, inlet: Node, outlet: Node, specific_heat_capacity=4184, ambient_temp=278.15, ambient_pressure=101325):
+    def __init__(self, ebu_index, inlet: Node, outlet: Node, specific_heat_capacity=4184, ambient_temp=278.15,
+                 ambient_pressure=101325):
 
         """
         :param inlet: Energy balancing unit inlet node
@@ -41,7 +42,9 @@ class EnergyBalancingUnit:
         self.flow_rate = self.calc_flow_rate()
 
     def calc_thermal_supply(self):
-        thermal_supply = self.calc_flow_rate() * self.specific_heat_capacity * (self.outlet.temperature - self.inlet.temperature) # positive means heat supply, negative means cooling supply
+        thermal_supply = (self.calc_flow_rate() * self.specific_heat_capacity *
+                          (self.outlet.temperature - self.inlet.temperature))
+        # positive means heat supply, negative means cooling supply
         self.thermal_supply = thermal_supply
         return thermal_supply
 

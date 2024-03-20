@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 27.02.24, 15:43
+#     Last change on 20.03.24, 14:25
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -14,9 +14,10 @@ class Pipeline:
     Class for pipelines
     """
 
-    def __init__(self, pipeline_index, inlet: Node, outlet: Node, diameter, length, roughness, pipe_mode, thickness_insulation, heat_conductivity, thickness_wall=0.005, #0.05,
-                 spec_heat_pipe_material=500, density_pipe_material=8000, T_wall=293.15, ambient_temp=283.15, ambient_pressure=101325, delta_T_consumer=10,
-                 specific_heat_capacity=4184, viscosity=0.001, density=995):
+    def __init__(self, pipeline_index, inlet: Node, outlet: Node, diameter, length, roughness, pipe_mode,
+                 thickness_insulation, heat_conductivity, thickness_wall=0.005, spec_heat_pipe_material=500,
+                 density_pipe_material=8000, T_wall=293.15, ambient_temp=283.15, ambient_pressure=101325,
+                 delta_T_consumer=10, specific_heat_capacity=4184, viscosity=0.001, density=995):
         """
 
         :param inlet: pipe inlet node
@@ -188,7 +189,8 @@ class Pipeline:
         volume_flow = mass_flow / (self.density * area)
         dh = np.sqrt(4 * mass_flow / self.density / volume_flow / np.pi) # dh is hydraulic diameter
 
-        heat_capacity_pipe_wall = length * ((dh + 2 * thickness_wall) ** 2 - dh ** 2) * np.pi / 4 * spec_heat_pipe_material * density_pipe_material
+        heat_capacity_pipe_wall = (length * ((dh + 2 * thickness_wall) ** 2 - dh ** 2) * np.pi /
+                                   4 * spec_heat_pipe_material * density_pipe_material)
         volume_wall = heat_capacity_pipe_wall / (self.density * self.specific_heat_capacity)
 
         if inlet_temp == None:
@@ -201,12 +203,13 @@ class Pipeline:
 
         self.T1 = T1
 
-        R = np.log((dh/2 + thickness_wall + dIns) / (dh/2 + thickness_wall)) / (2 * np.pi * kIns) # thermal resistance per unit length
+        R = np.log((dh/2 + thickness_wall + dIns) / (dh/2 + thickness_wall)) / (2 * np.pi * kIns)
+        # thermal resistance per unit length
         alpha = 1 / R # heat transfer coefficient of pipe wall
         c = T1 - self.ambient_temp # boundary condition in inlet node
-        T2_first = c * np.exp(-(alpha * length) / (abs(mass_flow) * cp)) + self.ambient_temp # temperature of outlet node without influence of thermal inertia of pipe wall
+        T2_first = c * np.exp(-(alpha * length) / (abs(mass_flow) * cp)) + self.ambient_temp
+        # temperature of outlet node without influence of thermal inertia of pipe wall
 
-        # prevent extremely high temperature drop in case of very small mass flow rate and set ambient temperature to minimum temperature value of outlet node
         if abs(self.flow_rate) < 0.15:
             T2_first = T1
         if T2_first < self.ambient_temp:
@@ -214,7 +217,7 @@ class Pipeline:
 
         # calculate T2 with heat capacity of pipe wall
         T2_second = (abs(mass_flow) / self.density * T2_first * delta_t + volume_wall * self.T_wall) / \
-                    (abs(mass_flow) / self.density * delta_t + volume_wall) # temperature of outlet node with influence of thermal inertia of pipe wall
+                    (abs(mass_flow) / self.density * delta_t + volume_wall)
 
         self.T_wall = T2_second
 

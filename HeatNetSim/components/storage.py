@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 16.03.24, 13:29
+#     Last change on 20.03.24, 10:39
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -27,6 +27,8 @@ class Storage:
         self.volume_storage = volume_storage
         self.delta_t = None
         self.time_step = 0
+        self.state_of_charge = 0
+        self.mode = 'neutral'
 
     def get_mode(self):
         start_charging = 21
@@ -61,7 +63,7 @@ class Storage:
         charging_time = 9 * 3600 # 9 h, equal to decharging time
         safety_factor = 5000
         thermal_power = (self.calc_thermal_energy() - safety_factor) / charging_time
-        # thermal_power = 50000
+        # thermal_power = 0
         self.thermal_power = thermal_power
         return thermal_power
 
@@ -74,6 +76,7 @@ class Storage:
             Q_flow = thermal_power
         elif mode == 'charge':
             Q_flow = - thermal_power
+        Q_flow = 0
         self.Q_flow = Q_flow
         return Q_flow
 

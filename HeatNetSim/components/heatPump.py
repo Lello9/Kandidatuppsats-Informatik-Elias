@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 16.03.24, 10:49
+#     Last change on 20.03.24, 14:25
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -13,7 +13,8 @@ class HeatPump:
     """
     Class to formulate heat pump.
     """
-    def __init__(self, heat_pump_index, inlet: Node, outlet: Node, ambient_temp=282, heat_demand_pri=None, heat_demand_consumer=None, T_sec=None, delta_T_sec=None, delta_T_pri=None):
+    def __init__(self, heat_pump_index, inlet: Node, outlet: Node, ambient_temp=282, heat_demand_pri=None,
+                 heat_demand_consumer=None, T_sec=None, delta_T_sec=None, delta_T_pri=None, integrate_storage=False):
 
         self.index = heat_pump_index
         self.inlet = inlet
@@ -34,6 +35,7 @@ class HeatPump:
         self.P_el = 0
 
         self.storage = Storage(storage_index=self.index, inlet=self.inlet, outlet=self.outlet)
+        self.integrate_storage = integrate_storage
 
     def set_heat_pump_on(self):
         heat_pump_on = False
@@ -49,9 +51,12 @@ class HeatPump:
         return P_el
 
     def calc_condensing_heat(self):
-        condensing_heat = self.heat_demand_consumer - self.storage.calc_Q_flow()
-        condensing_heat = max(0, condensing_heat) # set lower limit of condensing heat to 0 --> if the heating demand
-        # is smaller than the maximum energy from storage
+        if self.integrate_storage:
+            condensing_heat = self.heat_demand_consumer - self.storage.calc_Q_flow()
+            condensing_heat = max(0, condensing_heat) # set lower limit of condensing heat to 0 --> if the heating
+            # demand is smaller than the maximum energy from storage
+        else:
+            condensing_heat = self.heat_demand_consumer
         self.condensing_heat = condensing_heat
         return condensing_heat
 

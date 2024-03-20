@@ -17,8 +17,8 @@ class WasteHeatSource:
     Class for waste heat sources
     """
 
-    def __init__(self, waste_heat_index, inlet: Node, outlet: Node, cooling_demand_pri, T_sec, delta_T_pri, specific_heat_capacity=4184,
-                 ambient_temp=282.15, ambient_pressure=101325, efficiency_heat_exchanger=0.8):
+    def __init__(self, waste_heat_index, inlet: Node, outlet: Node, cooling_demand_pri, T_sec, delta_T_pri,
+                 specific_heat_capacity=4184, ambient_temp=282.15, ambient_pressure=101325, efficiency_heat_exchanger=0.8):
 
         """
         original: ambient_temp = 288.15
