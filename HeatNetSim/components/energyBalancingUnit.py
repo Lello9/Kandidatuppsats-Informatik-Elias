@@ -3,11 +3,12 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 20.03.24, 14:25
+#     Last change on 03.04.24, 11:30
 #     Last change by Sina
 #    *****************************************************************************
-
+from .compressionChiller import CompressionChiller
 from .node import *
+from ..components.heatPump import HeatPump
 
 STANDARD_TEMPERATURE = 288.15
 STANDARD_PRESSURE = 101325
@@ -41,6 +42,14 @@ class EnergyBalancingUnit:
         self.flow_rate = None
         self.flow_rate = self.calc_flow_rate()
 
+        self.use_heat_pump = True
+
+        self.heatPump = HeatPump(heat_pump_index='ebu', inlet=self.inlet, outlet=self.outlet, heat_demand_pri=None,
+                                 heat_demand_consumer=None, T_sec=273.15+30, delta_T_sec=10, delta_T_pri=10)
+        self.compressionChiller = CompressionChiller(chiller_index='ebu', inlet=self.inlet, outlet=self.outlet,
+                                                     cooling_demand_pri=None, cooling_demand_consumer=None,
+                                                     T_sec=279.15, delta_T_sec=10, delta_T_pri=10)
+
     def calc_thermal_supply(self):
         thermal_supply = (self.calc_flow_rate() * self.specific_heat_capacity *
                           (self.outlet.temperature - self.inlet.temperature))
@@ -60,10 +69,29 @@ class EnergyBalancingUnit:
             T2 = self.inlet.temperature
         return T2
 
-    def calc_flow_rate_boiler(self):
+    def calc_gas_boiler(self):
         eta_boiler = 0.9
         H_u_gas = 50 * 10**6 # heating value natural gas (50 MJ)
         flow_rate_gas = self.calc_thermal_supply() / (H_u_gas * eta_boiler)
         return flow_rate_gas
+
+    def calc_power(self):
+        power = 0
+        if self.calc_thermal_supply() > 0 and self.use_heat_pump:
+            self.heatPump.heat_pump_type = 'air_to_water'
+            self.heatPump.heat_demand_consumer = self.calc_thermal_supply()
+            power += self.heatPump.calc_power_consumption()
+        elif self.calc_thermal_supply() <= 0:
+            self.compressionChiller.evaporation_heat = abs(self.calc_thermal_supply())
+            power += self.compressionChiller.calc_power_consumption()
+        return power
+
+    def calc_input_energy(self):
+        if self.use_heat_pump:
+            input_electricity = self.calc_power()
+        else:
+            input_gas = self.calc_gas_boiler()
+        input_energy = input_electricity
+        return input_energy
 
 
