@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 20.03.24, 10:41
+#     Last change on 05.04.24, 13:14
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -65,6 +65,9 @@ class Substation:
                                                      cooling_demand_consumer=cooling_demand_consumer, T_sec=T_sec,
                                                      delta_T_sec=delta_T_sec, delta_T_pri=delta_T_pri)
         self.pump = Pump(inlet=self.inlet, outlet=self.outlet, flow_rate=self.flow_rate)
+        self.storage = Storage(storage_index=self.index, inlet=self.inlet, outlet=self.outlet)
+
+        self.P_el_max = 100
 
     def update_demands(self, heat_demand, cooling_demand):
         if self.heat_exchange == 'heat_pump':
@@ -141,3 +144,15 @@ class Substation:
                 T_out = self.compressionChiller.calc_outlet_temp()
 
         return T_out
+
+    def update_storage(self, P_el):
+        Q_flow_storage = self.heatPump.COP * P_el
+
+        if P_el > 0:
+            self.storage.mode = 'charge'
+        elif P_el >= 0:
+            self.storage.mode = 'decharge'
+            Q_flow_storage = - Q_flow_storage
+
+        self.heatPump.Q_flow_storage = Q_flow_storage
+        self.storage.calc_state_of_charge(Q_flow=Q_flow_storage)
