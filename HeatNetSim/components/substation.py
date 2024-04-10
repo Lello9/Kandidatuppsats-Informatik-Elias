@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 05.04.24, 13:14
+#     Last change on 10.04.24, 12:41
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -67,7 +67,7 @@ class Substation:
         self.pump = Pump(inlet=self.inlet, outlet=self.outlet, flow_rate=self.flow_rate)
         self.storage = Storage(storage_index=self.index, inlet=self.inlet, outlet=self.outlet)
 
-        self.P_el_max = 100
+        self.P_el_max = 21000 # fits well for heating demand = 100 kW --> P_el_max = 0.2 * heating_demand_mean
 
     def update_demands(self, heat_demand, cooling_demand):
         if self.heat_exchange == 'heat_pump':
@@ -147,12 +147,15 @@ class Substation:
 
     def update_storage(self, P_el):
         Q_flow_storage = self.heatPump.COP * P_el
+        Q_flow_storage = min(Q_flow_storage, self.storage.Q_flow_max)
+        state_of_charge_his = self.storage.state_of_charge
+        storage_capacity = self.storage.calc_storage_capacity()
 
-        if P_el > 0:
+        self.storage.mode = 'neutral'
+        if P_el > 0 and abs(state_of_charge_his - storage_capacity) > 10:
             self.storage.mode = 'charge'
-        elif P_el >= 0:
+        elif P_el < 0:
             self.storage.mode = 'decharge'
-            Q_flow_storage = - Q_flow_storage
 
-        self.heatPump.Q_flow_storage = Q_flow_storage
-        self.storage.calc_state_of_charge(Q_flow=Q_flow_storage)
+        Q_flow_storage_act = self.storage.calc_Q_flow_actual(Q_flow=Q_flow_storage)
+        self.heatPump.Q_flow_storage = Q_flow_storage_act
