@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 05.04.24, 12:04
+#     Last change on 08.04.24, 11:14
 #     Last change by Sina
 #    *****************************************************************************
 import pandas as pd
@@ -101,7 +101,7 @@ def run_time_series(network, file_heat=None, file_cooling=None, file_ebu_temp=No
 
     results_to_save = ["nodal_pressure", "nodal_temperature", "pipeline_massflow", "heating_flow", "cooling_flow",
                        "ebu_thermal_consumption", "ebu_elec_consumption", "elec_demand_HP_chiller_all",
-                       'elec_demand_pump_all', 'elec_demand_HP_chiller_single', 'state_of_charge_storage']
+                       'elec_demand_pump_all', 'elec_demand_HP_chiller_single', 'state_of_charge_storage', 'mode_storage']
     # results_to_save = ["elec_demand_HP_chiller_all", 'elec_demand_pump_all', 'elec_demand_HP_chiller_single']
 
     results = dict([(k, []) for k in results_to_save])
@@ -164,6 +164,8 @@ def save_time_series_results(network, results, save_nodal_pressure=True, save_no
     if save_state_of_charge_storage:
         results["state_of_charge_storage"].append([substation.storage.state_of_charge for substation in
                                                    network.substations.values()])
+        results['mode_storage'].append([substation.storage.mode for substation in
+                                                   network.substations.values()])
 
     heating_flow, cooling_flow, p_el_HP, p_el_chiller, ebu_thermal_consumption, ebu_elec_consumption, p_el_pump = (
         network.calc_demand())
@@ -214,6 +216,5 @@ def simulation(t, full_network, results, profiles_ebu_temp, profiles_heat, profi
                                        save_ebu_thermal_consumption=True, save_ebu_elec_consumption=True, 
                                        save_elec_demand_HP_chiller_all=True, save_elec_demand_pump_all=True,
                                        save_elec_demand_HP_chiller_single=True, save_state_of_charge_storage=True)
-
     return full_network, results
 

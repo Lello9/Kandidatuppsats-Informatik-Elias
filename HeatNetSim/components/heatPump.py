@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 05.04.24, 13:14
+#     Last change on 08.04.24, 13:21
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -77,6 +77,7 @@ class HeatPump:
 
         if COP > 6:
             COP = 6
+
         self.COP = COP
         return COP
 
