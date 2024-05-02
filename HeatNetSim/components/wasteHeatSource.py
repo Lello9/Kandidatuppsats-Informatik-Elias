@@ -3,10 +3,11 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 27.02.24, 15:45
+#     Last change on 02.05.24, 14:52
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
+from .compressionChiller import CompressionChiller
 
 STANDARD_TEMPERATURE = 288.15
 STANDARD_PRESSURE = 101325
@@ -48,9 +49,15 @@ class WasteHeatSource:
 
         self.flow_rate = None
 
+        self.compressionChiller = CompressionChiller(chiller_index=self.index, inlet=self.inlet, outlet=self.outlet,
+                                                     cooling_demand_pri=0, cooling_demand_consumer=cooling_demand_pri,
+                                                     T_sec=T_sec, delta_T_sec=10, delta_T_pri=10,
+                                                     chiller_type='air_to_water')
+
     def update_demands(self, heat_demand, cooling_demand, T_sec):
         self.heat_demand_pri = 0
         self.cooling_demand_pri = cooling_demand
+        self.compressionChiller.evaporation_heat = cooling_demand
         self.flow_rate = self.calc_flow_rate()
         self.T_sec = T_sec
 
@@ -75,7 +82,6 @@ class WasteHeatSource:
         self.flow_rate_heat = 0
         flow_rate = self.flow_rate_heat - self.flow_rate_cooling
         self.flow_rate = flow_rate
-
         return flow_rate
 
     def calc_pipe_outlet_temp(self):
@@ -84,5 +90,4 @@ class WasteHeatSource:
         :return: Waste heat source outlet temperature
         """
         T_out = self.outlet.temperature + self.delta_T_pri
-
         return T_out
