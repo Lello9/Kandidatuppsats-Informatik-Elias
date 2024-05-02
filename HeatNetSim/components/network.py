@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 05.04.24, 11:22
+#     Last change on 02.05.24, 16:16
 #     Last change by Sina
 #    *****************************************************************************
 import random
@@ -379,7 +379,7 @@ class Network:
             if self.substations[i + 1].heatPump.set_heat_pump_on() == True:
                 p_el_HP += self.substations[i + 1].heatPump.calc_power_consumption()
             if self.substations[i + 1].compressionChiller.set_chiller_on() == True:
-                p_el_chiller += self.substations[i + 1].compressionChiller.P_el
+                p_el_chiller += self.substations[i + 1].compressionChiller.calc_power_consumption()
 
         if self.wasteHeatSources is not None:
             for i in range(len(self.wasteHeatSources)):
@@ -387,6 +387,8 @@ class Network:
                     heating_flow += self.wasteHeatSources[i + 1].flow_rate_heat
                 if self.wasteHeatSources[i + 1].flow_rate_cooling is not None:
                     cooling_flow += self.wasteHeatSources[i + 1].flow_rate_cooling
+                if self.wasteHeatSources[i + 1].compressionChiller.chiller_on == True:
+                    p_el_chiller += self.wasteHeatSources[i + 1].compressionChiller.calc_power_consumption()
 
         if self.energyBalancingUnits[1].calc_thermal_supply() is not None:
             ebu_thermal_consumption += self.energyBalancingUnits[1].calc_thermal_supply()
