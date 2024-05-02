@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 08.04.24, 13:21
+#     Last change on 02.05.24, 16:49
 #     Last change by Sina
 #    *****************************************************************************
 from .compressionChiller import CompressionChiller
@@ -42,13 +42,15 @@ class EnergyBalancingUnit:
         self.flow_rate = None
         self.flow_rate = self.calc_flow_rate()
 
-        self.use_heat_pump = True
+        self.use_heat_pump = False
 
         self.heatPump = HeatPump(heat_pump_index='ebu', inlet=self.inlet, outlet=self.outlet, heat_demand_pri=None,
-                                 heat_demand_consumer=None, T_sec=273.15+30, delta_T_sec=10, delta_T_pri=10)
+                                 heat_demand_consumer=None, T_sec=273.15+30, delta_T_sec=10, delta_T_pri=10,
+                                 heat_pump_type='water_to_water')
         self.compressionChiller = CompressionChiller(chiller_index='ebu', inlet=self.inlet, outlet=self.outlet,
                                                      cooling_demand_pri=None, cooling_demand_consumer=None,
-                                                     T_sec=279.15, delta_T_sec=10, delta_T_pri=10)
+                                                     T_sec=279.15, delta_T_sec=10, delta_T_pri=10,
+                                                     chiller_type='water_to_water')
 
     def calc_thermal_supply(self):
         thermal_supply = (self.calc_flow_rate() * self.specific_heat_capacity *
@@ -87,10 +89,8 @@ class EnergyBalancingUnit:
         return power
 
     def calc_input_energy(self):
-        if self.use_heat_pump:
-            input_electricity = self.calc_power()
-        else:
-            input_gas = self.calc_gas_boiler()
+        input_electricity = 0
+        input_electricity += self.calc_power()
         input_energy = input_electricity
         return input_energy
 

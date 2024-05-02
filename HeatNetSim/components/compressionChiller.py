@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 20.03.24, 14:25
+#     Last change on 02.05.24, 16:49
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -13,7 +13,8 @@ class CompressionChiller:
     Class to formulate compression chiller.
     """
     def __init__(self, chiller_index, inlet: Node, outlet: Node, ambient_temp=282, cooling_demand_pri=None,
-                 cooling_demand_consumer=None, T_sec=279.15, delta_T_sec=None, delta_T_pri=None):
+                 cooling_demand_consumer=None, T_sec=279.15, delta_T_sec=None, delta_T_pri=None,
+                 chiller_type='water_to_water'):
 
         self.index = chiller_index
         self.inlet = inlet
@@ -30,6 +31,8 @@ class CompressionChiller:
 
         self.ambient_temp = ambient_temp
 
+        self.chiller_type = chiller_type
+
         self.P_el = 0
 
     def set_chiller_on(self):
@@ -37,7 +40,6 @@ class CompressionChiller:
         if self.evaporation_heat is not None and self.evaporation_heat > 0.1:
             chiller_on = True
         self.chiller_on = chiller_on
-
         return chiller_on
 
     def calc_power_consumption(self):
@@ -51,12 +53,14 @@ class CompressionChiller:
         return condensation_heat
 
     def calc_EER(self):
-        EER = 5
+        if self.chiller_type == 'water_to_water':
+            EER = 5
+        elif self.chiller_type == 'air_to_water':
+            EER = 2.7
         return EER
 
     def calc_outlet_temp(self):
         T_out = self.outlet.temperature + self.delta_T_pri
         if T_out < self.ambient_temp:
             T_out = self.ambient_temp
-
         return T_out
