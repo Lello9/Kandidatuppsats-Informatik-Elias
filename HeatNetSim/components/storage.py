@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 16.04.24, 11:10
+#     Last change on 19.04.24, 09:39
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -26,7 +26,7 @@ class Storage:
         self.density = density
         self.volume_storage = None
         self.delta_t = None
-        self.storage_capacity = None
+        self.storage_capacity = 0
         self.state_of_charge = None
         self.mode = 'neutral'
         self.Q_flow_max = float('inf')

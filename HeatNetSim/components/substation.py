@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 16.04.24, 09:18
+#     Last change on 29.04.24, 10:59
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -67,8 +67,7 @@ class Substation:
         self.pump = Pump(inlet=self.inlet, outlet=self.outlet, flow_rate=self.flow_rate)
         self.storage = Storage(storage_index=self.index, inlet=self.inlet, outlet=self.outlet)
 
-        self.P_el_max_upper = None
-        self.P_el_max_lower = None
+        self.P_el_max = None
 
     def update_demands(self, heat_demand, cooling_demand):
         if self.heat_exchange == 'heat_pump':
@@ -150,17 +149,19 @@ class Substation:
         state_of_charge_his = self.storage.state_of_charge
         storage_capacity = self.storage.storage_capacity
 
-        self.storage.mode = 'neutral'
+        self.storage.mode = 'neutral' # P_el_max_lower größer,
         P_el = 0
-        if self.heatPump.P_el < self.P_el_max_lower and state_of_charge_his < storage_capacity:
+        if self.heatPump.P_el < self.P_el_max and state_of_charge_his < storage_capacity:
             self.storage.mode = 'charge'
-            P_el = self.P_el_max_lower - self.heatPump.P_el
-        elif self.heatPump.P_el > self.P_el_max_upper and state_of_charge_his > 0:
+            P_el = self.P_el_max - self.heatPump.P_el
+        elif self.heatPump.P_el > self.P_el_max and state_of_charge_his > 0:
             self.storage.mode = 'decharge'
-            P_el = self.heatPump.P_el - self.P_el_max_upper
+            P_el = self.heatPump.P_el - self.P_el_max
 
         Q_flow_storage = self.heatPump.COP * P_el
-        Q_flow_storage = min(Q_flow_storage, self.storage.Q_flow_max)
+
+        if self.storage.mode == 'decharge':
+            Q_flow_storage = min(Q_flow_storage, self.storage.Q_flow_max)
 
         Q_flow_storage_act = self.storage.calc_Q_flow_actual(Q_flow=Q_flow_storage)
 
