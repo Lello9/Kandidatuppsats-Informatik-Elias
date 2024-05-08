@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 07.05.24, 09:54
+#     Last change on 08.05.24, 15:16
 #     Last change by Sina
 #    *****************************************************************************
 import pandas as pd
@@ -95,7 +95,7 @@ def update_network_topology(network):
     return Network(nodes=remaining_nodes, pipelines=None, resistances=remaining_pipes)
 
 def run_time_series(network, file_heat=None, file_cooling=None, file_ebu_temp=None, file_waste_heat_demand=None,
-                    file_waste_heat_temp=None):
+                    file_waste_heat_temp=None, file_ambient_temp=None):
     # create a copy of the input network
     full_network = copy.deepcopy(network)
 
@@ -127,6 +127,11 @@ def run_time_series(network, file_heat=None, file_cooling=None, file_ebu_temp=No
         profiles_waste_heat_demand = None
         profiles_waste_heat_temp = None
 
+    if file_ambient_temp is not None:
+        profiles_ambient_temp = file_ambient_temp
+    else:
+        profiles_ambient_temp = None
+
     if len(profiles_heat.index) != len(profiles_cooling.index):
         print(f"Time steps of demand data do not fit!")
     if profiles_waste_heat_demand is not None:
@@ -150,7 +155,7 @@ def run_time_series(network, file_heat=None, file_cooling=None, file_ebu_temp=No
     full_network.energyBalancingUnits[1].storage.delta_t = delta_t
 
     return (full_network, results, time_steps, profiles_ebu_temp, profiles_heat, profiles_cooling,
-            profiles_waste_heat_demand, profiles_waste_heat_temp, error_log)
+            profiles_waste_heat_demand, profiles_waste_heat_temp, profiles_ambient_temp, error_log)
 
 def save_time_series_results(network, results, save_nodal_pressure=True, save_nodal_temperature=True,
                              save_pipeline_massflow=True, save_heating_flow=True, save_cooling_flow=True,
@@ -198,7 +203,7 @@ def save_time_series_results(network, results, save_nodal_pressure=True, save_no
     return results
 
 def simulation(t, full_network, results, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand,
-               profiles_waste_heat_temp, error_log):
+               profiles_waste_heat_temp, profiles_ambient_temp, error_log):
     start = time.time()
     full_network.ebu_warm = profiles_ebu_temp['warm'].iloc[t]
     full_network.ebu_cold = profiles_ebu_temp['cold'].iloc[t]
@@ -207,6 +212,8 @@ def simulation(t, full_network, results, profiles_ebu_temp, profiles_heat, profi
         full_network.substations[int(i)].heatPump.ebu_warm = full_network.ebu_warm
         full_network.substations[int(i)].update_demands(profiles_heat[str(profiles_heat.columns[i])].iloc[t],
                                                         profiles_cooling[str(profiles_cooling.columns[i])].iloc[t])
+        if profiles_ambient_temp is not None:
+            full_network.substations[int(i)].update_ambient_temp(profiles_ambient_temp['temp'].iloc[t])
     if full_network.wasteHeatSources is not None:
         for i in full_network.wasteHeatSources.keys():
             full_network.wasteHeatSources[int(i)].ebu_cold = full_network.ebu_cold

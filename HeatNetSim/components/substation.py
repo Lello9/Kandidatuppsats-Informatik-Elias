@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 03.05.24, 09:37
+#     Last change on 08.05.24, 12:58
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -92,6 +92,10 @@ class Substation:
         self.heat_pump_on = self.heatPump.set_heat_pump_on()
         self.chiller_on = self.compressionChiller.set_chiller_on()
         self.flow_rate = self.calc_flow_rate()
+
+    def update_ambient_temp(self, ambient_temp):
+        self.ambient_temp = ambient_temp
+        self.heatPump.ambient_temp = ambient_temp
 
     def calc_flow_rate(self):
         """
