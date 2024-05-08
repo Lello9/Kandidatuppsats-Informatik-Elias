@@ -3,12 +3,13 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 02.05.24, 16:49
+#     Last change on 07.05.24, 19:16
 #     Last change by Sina
 #    *****************************************************************************
 from .compressionChiller import CompressionChiller
 from .node import *
 from ..components.heatPump import HeatPump
+from ..components.storage import Storage
 
 STANDARD_TEMPERATURE = 288.15
 STANDARD_PRESSURE = 101325
@@ -51,11 +52,16 @@ class EnergyBalancingUnit:
                                                      cooling_demand_pri=None, cooling_demand_consumer=None,
                                                      T_sec=279.15, delta_T_sec=10, delta_T_pri=10,
                                                      chiller_type='water_to_water')
+        self.storage = Storage(storage_index=self.index, inlet=self.inlet, outlet=self.outlet)
+        self.Q_flow_max = None
+        self.Q_flow_storage = 0
 
     def calc_thermal_supply(self):
         thermal_supply = (self.calc_flow_rate() * self.specific_heat_capacity *
                           (self.outlet.temperature - self.inlet.temperature))
         # positive means heat supply, negative means cooling supply
+        if thermal_supply > 0:
+            thermal_supply += self.Q_flow_storage
         self.thermal_supply = thermal_supply
         return thermal_supply
 
@@ -94,4 +100,22 @@ class EnergyBalancingUnit:
         input_energy = input_electricity
         return input_energy
 
+    def update_storage(self):
+        state_of_charge_his = self.storage.state_of_charge
+        storage_capacity = self.storage.storage_capacity
 
+        self.storage.mode = 'neutral'
+        Q_flow_storage = 0
+        if self.thermal_supply < self.Q_flow_max and state_of_charge_his < storage_capacity:
+            self.storage.mode = 'charge'
+            Q_flow_storage = self.Q_flow_max - self.thermal_supply
+        elif self.thermal_supply > self.Q_flow_max and state_of_charge_his > 0:
+            self.storage.mode = 'decharge'
+            Q_flow_storage = self.thermal_supply - self.Q_flow_max
+
+        if self.storage.mode == 'decharge':
+            Q_flow_storage = min(Q_flow_storage, self.storage.Q_flow_max)
+
+        Q_flow_storage_act = self.storage.calc_Q_flow_actual(Q_flow=Q_flow_storage)
+
+        self.Q_flow_storage = Q_flow_storage_act

@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 29.04.24, 10:59
+#     Last change on 03.05.24, 09:37
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -64,7 +64,7 @@ class Substation:
                                                      cooling_demand_pri=cooling_demand_pri,
                                                      cooling_demand_consumer=cooling_demand_consumer, T_sec=T_sec,
                                                      delta_T_sec=delta_T_sec, delta_T_pri=delta_T_pri)
-        self.pump = Pump(inlet=self.inlet, outlet=self.outlet, flow_rate=self.flow_rate)
+        self.pump = Pump(pump_index=self.index, inlet=self.inlet, outlet=self.outlet, flow_rate=self.flow_rate)
         self.storage = Storage(storage_index=self.index, inlet=self.inlet, outlet=self.outlet)
 
         self.P_el_max = None

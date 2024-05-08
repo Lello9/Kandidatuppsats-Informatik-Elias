@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 27.02.24, 15:43
+#     Last change on 03.05.24, 09:45
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -11,8 +11,9 @@ class Pump:
     """
     Class to formulate pump.
     """
-    def __init__(self, inlet: Node, outlet: Node, drive='electric', flow_rate=None, density=995):
+    def __init__(self, pump_index, inlet: Node, outlet: Node, drive='electric', flow_rate=None, density=995):
 
+        self.index = pump_index
         self.inlet = inlet
         self.outlet = outlet
         self.inlet_index = inlet.index
@@ -45,8 +46,5 @@ class Pump:
             power = 0
 
         self.elec_power_pump = power
-
-        # print(f"power pump: {self.elec_power_pump}")
-
         return power
 

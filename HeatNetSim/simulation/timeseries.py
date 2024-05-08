@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 02.05.24, 13:52
+#     Last change on 07.05.24, 09:54
 #     Last change by Sina
 #    *****************************************************************************
 import pandas as pd
@@ -101,9 +101,12 @@ def run_time_series(network, file_heat=None, file_cooling=None, file_ebu_temp=No
 
     results_to_save = ["nodal_pressure", "nodal_temperature", "pipeline_massflow", "heating_flow", "cooling_flow",
                        "ebu_thermal_consumption", "ebu_elec_consumption", "elec_demand_HP_all", "elec_demand_chiller_all",
-                       'elec_demand_pump_all', 'elec_demand_HP_chiller_single', 'state_of_charge_storage',
-                       'mode_storage', 'storage_capacity']
-    # results_to_save = ["elec_demand_HP_chiller_all", 'elec_demand_pump_all', 'elec_demand_HP_chiller_single']
+                       'elec_demand_pump_all', 'elec_demand_HP_chiller_single']
+
+    # results_to_save = ["nodal_pressure", "nodal_temperature", "pipeline_massflow", "heating_flow", "cooling_flow",
+    #                    "ebu_thermal_consumption", "ebu_elec_consumption", "elec_demand_HP_all", "elec_demand_chiller_all",
+    #                    'elec_demand_pump_all', 'elec_demand_HP_chiller_single', 'state_of_charge_storage',
+    #                    'mode_storage', 'storage_capacity']
 
     results = dict([(k, []) for k in results_to_save])
 
@@ -144,6 +147,7 @@ def run_time_series(network, file_heat=None, file_cooling=None, file_ebu_temp=No
         full_network.pipelines[i + 1].delta_t = delta_t
     for i in range(len(network.substations)):
         full_network.substations[i + 1].storage.delta_t = delta_t
+    full_network.energyBalancingUnits[1].storage.delta_t = delta_t
 
     return (full_network, results, time_steps, profiles_ebu_temp, profiles_heat, profiles_cooling,
             profiles_waste_heat_demand, profiles_waste_heat_temp, error_log)
@@ -222,6 +226,6 @@ def simulation(t, full_network, results, profiles_ebu_temp, profiles_heat, profi
                                        save_ebu_thermal_consumption=True, save_ebu_elec_consumption=True, 
                                        save_elec_demand_HP_all=True, save_elec_demand_chiller_all=True,
                                        save_elec_demand_pump_all=True, save_elec_demand_HP_chiller_single=True,
-                                       save_state_of_charge_storage=True)
+                                       save_state_of_charge_storage=False)
     return full_network, results
 

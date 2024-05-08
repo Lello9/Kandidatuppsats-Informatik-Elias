@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 02.05.24, 16:49
+#     Last change on 07.05.24, 09:48
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -34,6 +34,7 @@ class CompressionChiller:
         self.chiller_type = chiller_type
 
         self.P_el = 0
+        self.chiller_on = False
 
     def set_chiller_on(self):
         chiller_on = False
