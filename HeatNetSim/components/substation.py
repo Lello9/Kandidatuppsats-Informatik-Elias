@@ -93,9 +93,9 @@ class Substation:
         self.chiller_on = self.compressionChiller.set_chiller_on()
         self.flow_rate = self.calc_flow_rate()
 
-    def update_ambient_temp(self, ambient_temp):
-        self.ambient_temp = ambient_temp
-        self.heatPump.ambient_temp = ambient_temp
+    # def update_ambient_temp(self, ambient_temp):
+    #     self.ambient_temp = ambient_temp
+    #     self.heatPump.ambient_temp = ambient_temp
 
     def calc_flow_rate(self):
         """

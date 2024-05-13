@@ -59,6 +59,21 @@ class Network:
 
         self.count_time_steps = list()
 
+    def update_ambient_temp(self, ambient_temp):
+        self.ambient_temp = ambient_temp
+        for i in range(len(self.substations)):
+            self.substations[i + 1].ambient_temp = ambient_temp
+            self.substations[i + 1].heatPump.ambient_temp = ambient_temp
+            self.substations[i + 1].compressionChiller.ambient_temp = ambient_temp
+        for i in range(len(self.energyBalancingUnits)):
+            self.energyBalancingUnits[i + 1].ambient_temp = ambient_temp
+            self.energyBalancingUnits[i + 1].heatPump.ambient_temp = ambient_temp
+            self.energyBalancingUnits[i + 1].compressionChiller.ambient_temp = ambient_temp
+        if self.wasteHeatSources is not None:
+            for i in range(len(self.wasteHeatSources)):
+                self.wasteHeatSources[i + 1].ambient_temp = ambient_temp
+                self.wasteHeatSources[i + 1].compressionChiller.ambient_temp = ambient_temp
+
     def all_edge_components(self):
         connections = dict()
         connections_energyBalancingUnit = dict()

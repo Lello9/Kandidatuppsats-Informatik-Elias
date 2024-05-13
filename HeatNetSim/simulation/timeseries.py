@@ -212,8 +212,8 @@ def simulation(t, full_network, results, profiles_ebu_temp, profiles_heat, profi
         full_network.substations[int(i)].heatPump.ebu_warm = full_network.ebu_warm
         full_network.substations[int(i)].update_demands(profiles_heat[str(profiles_heat.columns[i])].iloc[t],
                                                         profiles_cooling[str(profiles_cooling.columns[i])].iloc[t])
-        if profiles_ambient_temp is not None:
-            full_network.substations[int(i)].update_ambient_temp(profiles_ambient_temp['temp'].iloc[t])
+    if profiles_ambient_temp is not None:
+        full_network.update_ambient_temp(profiles_ambient_temp['temp'].iloc[t])
     if full_network.wasteHeatSources is not None:
         for i in full_network.wasteHeatSources.keys():
             full_network.wasteHeatSources[int(i)].ebu_cold = full_network.ebu_cold
