@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 03.05.24, 09:45
+#     Last change on 13.05.24, 11:06
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -45,6 +45,6 @@ class Pump:
         else:
             power = 0
 
-        self.elec_power_pump = power
+        self.P_el = power
         return power
 

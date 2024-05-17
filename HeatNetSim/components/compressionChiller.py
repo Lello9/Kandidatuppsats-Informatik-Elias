@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 07.05.24, 09:48
+#     Last change on 16.05.24, 15:15
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -57,7 +57,7 @@ class CompressionChiller:
         if self.chiller_type == 'water_to_water':
             EER = 5
         elif self.chiller_type == 'air_to_water':
-            EER = 2.7
+            EER = 4
         return EER
 
     def calc_outlet_temp(self):

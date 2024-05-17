@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 08.05.24, 15:18
+#     Last change on 17.05.24, 11:39
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -71,7 +71,7 @@ class HeatPump:
 
         if self.heat_pump_type == 'water_to_water':
             eta = 0.5
-            COP = eta * (T_sec / (T_sec - T_grid))
+            COP = eta * (T_sec / (T_sec - T_grid + 10))
         elif self.heat_pump_type == 'air_to_water':
             COP_0 = 8.24
             alpha1 = 1.58 * 1e-1
@@ -85,7 +85,6 @@ class HeatPump:
 
             COP = (COP_0 + alpha1 * ambient_temp + alpha2 * T_sec + alpha3 * (ambient_temp)**2 +
                    alpha4 * (T_sec)**2 + alpha5 * ambient_temp * T_sec)
-            # COP = 3
 
         COP = min(COP, 6)
 

@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 07.05.24, 19:16
+#     Last change on 13.05.24, 10:17
 #     Last change by Sina
 #    *****************************************************************************
 from .compressionChiller import CompressionChiller
@@ -84,20 +84,20 @@ class EnergyBalancingUnit:
         return flow_rate_gas
 
     def calc_power(self):
-        power = 0
+        power_HP = power_chiller = 0
         if self.calc_thermal_supply() > 0 and self.use_heat_pump:
             self.heatPump.heat_pump_type = 'air_to_water'
             self.heatPump.heat_demand_consumer = self.calc_thermal_supply()
-            power += self.heatPump.calc_power_consumption()
+            power_HP = self.heatPump.calc_power_consumption()
         elif self.calc_thermal_supply() <= 0:
+            self.compressionChiller.chiller_type = 'air_to_water'
             self.compressionChiller.evaporation_heat = abs(self.calc_thermal_supply())
-            power += self.compressionChiller.calc_power_consumption()
-        return power
+            power_chiller = self.compressionChiller.calc_power_consumption()
+        return power_HP, power_chiller
 
     def calc_input_energy(self):
-        input_electricity = 0
-        input_electricity += self.calc_power()
-        input_energy = input_electricity
+        input_electricity_HP, input_electricity_chiller = self.calc_power()
+        input_energy = input_electricity_HP + input_electricity_chiller
         return input_energy
 
     def update_storage(self):
