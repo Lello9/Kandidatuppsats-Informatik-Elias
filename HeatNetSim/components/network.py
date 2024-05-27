@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 27.05.24, 09:27
+#     Last change on 27.05.24, 09:49
 #     Last change by Sina
 #    *****************************************************************************
 import random
@@ -53,9 +53,7 @@ class Network:
         self.ebu_warm_prev = nodes[int(energyBalancingUnits[1].outlet_index)].temperature
         self.ebu_cold_prev = nodes[int(energyBalancingUnits[1].inlet_index)].temperature
 
-        self.invalid_pressure_pipelines = list()
-        self.pipelines_high_velocity = dict()
-        self.pipelines_low_velocity = dict()
+        self.location_storage = None
 
         self.count_time_steps = list()
 
@@ -412,7 +410,8 @@ class Network:
 
         for i in range(len(self.substations)):
             p_el_pump += self.substations[i + 1].pump.power_consumption()
-        p_el_pump += self.wasteHeatSources[1].pump.power_consumption()
+        if self.wasteHeatSources is not None:
+            p_el_pump += self.wasteHeatSources[1].pump.power_consumption()
 
         self.count_time_steps.append(self.time_step)
         return (heating_flow, cooling_flow, p_el_HP, p_el_chiller, ebu_thermal_consumption, ebu_elec_consumption_HP,
