@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 20.03.24, 14:25
+#     Last change on 27.05.24, 09:27
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -169,7 +169,6 @@ class Pipeline:
             self.pressure_drop = p2 - p1
 
         self.velocity = self.calc_flow_velocity()
-
         return mass_flow
 
     def calc_pipe_outlet_temp(self, inlet_temp):

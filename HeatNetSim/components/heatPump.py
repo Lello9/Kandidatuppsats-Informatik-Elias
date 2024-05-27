@@ -3,11 +3,10 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 17.05.24, 11:39
+#     Last change on 27.05.24, 10:01
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
-from ..components.storage import Storage
 
 class HeatPump:
     """
@@ -71,7 +70,7 @@ class HeatPump:
 
         if self.heat_pump_type == 'water_to_water':
             eta = 0.5
-            COP = eta * (T_sec / (T_sec - T_grid + 10))
+            COP = eta * (T_sec / (T_sec - T_grid))
         elif self.heat_pump_type == 'air_to_water':
             COP_0 = 8.24
             alpha1 = 1.58 * 1e-1

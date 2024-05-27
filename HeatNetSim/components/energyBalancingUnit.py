@@ -3,12 +3,13 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 13.05.24, 10:17
+#     Last change on 23.05.24, 11:22
 #     Last change by Sina
 #    *****************************************************************************
 from .compressionChiller import CompressionChiller
 from .node import *
 from ..components.heatPump import HeatPump
+from ..components.pump import Pump
 from ..components.storage import Storage
 
 STANDARD_TEMPERATURE = 288.15
@@ -52,6 +53,7 @@ class EnergyBalancingUnit:
                                                      cooling_demand_pri=None, cooling_demand_consumer=None,
                                                      T_sec=279.15, delta_T_sec=10, delta_T_pri=10,
                                                      chiller_type='water_to_water')
+        self.pump = Pump(pump_index=self.index, inlet=self.inlet, outlet=self.outlet, flow_rate=self.flow_rate)
         self.storage = Storage(storage_index=self.index, inlet=self.inlet, outlet=self.outlet)
         self.Q_flow_max = None
         self.Q_flow_storage = 0
