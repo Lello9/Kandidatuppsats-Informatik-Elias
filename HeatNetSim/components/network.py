@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 13.05.24, 10:18
+#     Last change on 27.05.24, 09:27
 #     Last change by Sina
 #    *****************************************************************************
 import random
@@ -412,6 +412,7 @@ class Network:
 
         for i in range(len(self.substations)):
             p_el_pump += self.substations[i + 1].pump.power_consumption()
+        p_el_pump += self.wasteHeatSources[1].pump.power_consumption()
 
         self.count_time_steps.append(self.time_step)
         return (heating_flow, cooling_flow, p_el_HP, p_el_chiller, ebu_thermal_consumption, ebu_elec_consumption_HP,

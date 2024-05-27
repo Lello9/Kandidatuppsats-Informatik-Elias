@@ -3,11 +3,12 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 02.05.24, 14:52
+#     Last change on 27.05.24, 09:27
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
 from .compressionChiller import CompressionChiller
+from .pump import Pump
 
 STANDARD_TEMPERATURE = 288.15
 STANDARD_PRESSURE = 101325
@@ -53,6 +54,7 @@ class WasteHeatSource:
                                                      cooling_demand_pri=0, cooling_demand_consumer=cooling_demand_pri,
                                                      T_sec=T_sec, delta_T_sec=10, delta_T_pri=10,
                                                      chiller_type='air_to_water')
+        self.pump = Pump(pump_index=self.index, inlet=self.inlet, outlet=self.outlet, flow_rate=self.flow_rate)
 
     def update_demands(self, heat_demand, cooling_demand, T_sec):
         self.heat_demand_pri = 0
@@ -66,14 +68,14 @@ class WasteHeatSource:
         Calculate the mass flow rate of the grid connected to the waste heat source
         :return: Mass flow rate [kg/s]
         """
-        self.cooling_demand_pri = self.cooling_demand_pri * self.efficiency_heat_exchanger
+        cooling_demand_pri = self.cooling_demand_pri * self.efficiency_heat_exchanger
 
-        if self.cooling_demand_pri is not None:
-            flow_rate_cooling_theo = self.cooling_demand_pri / (self.specific_heat_capacity * self.delta_T_pri)
+        if cooling_demand_pri is not None:
+            flow_rate_cooling_theo = cooling_demand_pri / (self.specific_heat_capacity * self.delta_T_pri)
         else:
             flow_rate_cooling_theo = 3
 
-        # check if temperature of waste heat is higher then grid temperature
+        # check if temperature of waste heat is higher than grid temperature
         if self.T_sec > self.ebu_cold + 4:
             self.flow_rate_cooling = flow_rate_cooling_theo
         else:
@@ -82,6 +84,8 @@ class WasteHeatSource:
         self.flow_rate_heat = 0
         flow_rate = self.flow_rate_heat - self.flow_rate_cooling
         self.flow_rate = flow_rate
+
+        self.pump.flow_rate = flow_rate
         return flow_rate
 
     def calc_pipe_outlet_temp(self):
