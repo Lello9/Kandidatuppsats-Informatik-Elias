@@ -254,7 +254,8 @@ class Network:
         for i in range(n_substations):
             mass_flow_total += substations[i + 1].flow_rate
         if self.wasteHeatSources is not None:
-            mass_flow_total += self.wasteHeatSources[1].flow_rate
+            for i in range(len(self.wasteHeatSources)):
+                mass_flow_total += self.wasteHeatSources[i + 1].flow_rate
 
         nodes[int(energyBalancingUnits[1].inlet_index)].flow = mass_flow_total # cold side
         nodes[int(energyBalancingUnits[1].outlet_index)].flow = - mass_flow_total  # warm side
@@ -264,6 +265,7 @@ class Network:
         for connection in self.substations.values():
             nodal_flow_init[connection.inlet_index - 1] = connection.flow_rate
             nodal_flow_init[connection.outlet_index - 1] = - connection.flow_rate
+
         if self.wasteHeatSources is not None:
             for connection in self.wasteHeatSources.values():
                 nodal_flow_init[connection.inlet_index - 1] = connection.flow_rate
