@@ -39,15 +39,12 @@ class WasteHeatSource:
 
         self.ambient_temp = ambient_temp
         self.ambient_pressure = ambient_pressure
-
-        self.delta_T_pri = delta_T_pri
         self.specific_heat_capacity = specific_heat_capacity
 
         self.cooling_demand_pri = cooling_demand_pri
+        self.delta_T_pri = delta_T_pri
         self.T_sec = T_sec
-
         self.efficiency_heat_exchanger = efficiency_heat_exchanger
-
         self.flow_rate = None
 
         self.compressionChiller = CompressionChiller(chiller_index=self.index, inlet=self.inlet, outlet=self.outlet,
