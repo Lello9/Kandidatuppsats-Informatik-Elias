@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 27.05.24, 09:49
+#     Last change on 02.07.24, 16:16
 #     Last change by Sina
 #    *****************************************************************************
 import random
@@ -220,6 +220,9 @@ class Network:
     def pressure_initialization(self):
         nodes = self.nodes
         pressure_init = [node.pressure for node in nodes.values()]
+        for i in range(len(pressure_init)):
+            if pressure_init[i] is not None:
+                pressure_init[i] = np.float64(pressure_init[i])
         for i in range(len(pressure_init)):
             if pressure_init[i] == None:
                 if abs(self.nodes[self.energyBalancingUnits[1].inlet_index].pressure -
