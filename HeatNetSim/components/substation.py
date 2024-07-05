@@ -3,14 +3,14 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 08.05.24, 12:58
+#     Last change on 03.07.24, 11:12
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
 from ..components.pump import Pump
 from ..components.heatPump import HeatPump
 from ..components.compressionChiller import CompressionChiller
-from ..components.storage import Storage
+from ..components.thermalEnergyStorage import thermalEnergyStorage as TES
 
 STANDARD_TEMPERATURE = 288.15
 STANDARD_PRESSURE = 101325
@@ -65,9 +65,10 @@ class Substation:
                                                      cooling_demand_consumer=cooling_demand_consumer, T_sec=T_sec,
                                                      delta_T_sec=delta_T_sec, delta_T_pri=delta_T_pri)
         self.pump = Pump(pump_index=self.index, inlet=self.inlet, outlet=self.outlet, flow_rate=self.flow_rate)
-        self.storage = Storage(storage_index=self.index, inlet=self.inlet, outlet=self.outlet)
+        self.TES = TES(TES_index=self.index, inlet=self.inlet, outlet=self.outlet)
 
-        self.P_el_max = None
+        self.P_el_PV = None
+        self.P_el_discharge = None
 
     def update_demands(self, heat_demand, cooling_demand):
         if self.heat_exchange == 'heat_pump':
@@ -149,25 +150,48 @@ class Substation:
 
         return T_out
 
-    def update_storage(self):
-        state_of_charge_his = self.storage.state_of_charge
-        storage_capacity = self.storage.storage_capacity
+    def get_mode_TES(self):
+        mode = 'neutral'
+        if self.heatPump.Q_flow_TES > 0:
+            mode = 'charge'
+        elif self.heatPump.Q_flow_TES < 0:
+            mode = 'discharge'
+        return mode
 
-        self.storage.mode = 'neutral' # P_el_max_lower größer,
-        P_el = 0
-        if self.heatPump.P_el < self.P_el_max and state_of_charge_his < storage_capacity:
-            self.storage.mode = 'charge'
-            P_el = self.P_el_max - self.heatPump.P_el
-        elif self.heatPump.P_el > self.P_el_max and state_of_charge_his > 0:
-            self.storage.mode = 'decharge'
-            P_el = self.heatPump.P_el - self.P_el_max
+    def controller_PV_TES(self):
+        state_of_charge_his = self.TES.state_of_charge
+        TES_capacity = self.TES.TES_capacity
 
-        Q_flow_storage = self.heatPump.COP * P_el
+        # calculate theoretical charging and discharging power
+        Q_flow_theo_TES_in = self.heatPump.COP * self.P_el_PV
 
-        if self.storage.mode == 'decharge':
-            Q_flow_storage = min(Q_flow_storage, self.storage.Q_flow_max)
+        if self.heatPump.P_el > self.P_el_discharge:
+            Q_flow_theo_TES_out = self.heatPump.COP * (self.heatPump.P_el - self.P_el_discharge)
+        else:
+            Q_flow_theo_TES_out = 0
 
-        Q_flow_storage_act = self.storage.calc_Q_flow_actual(Q_flow=Q_flow_storage)
+        # calculate state of charge
+        state_of_charge = max(min(state_of_charge_his + (Q_flow_theo_TES_in - Q_flow_theo_TES_out) *
+                                  self.TES.delta_t, TES_capacity), 0)
+        self.TES.state_of_charge = state_of_charge
 
-        self.heatPump.Q_flow_storage = Q_flow_storage_act
+        # calculate actual heat flow into/from TES
+        Q_flow_TES = (state_of_charge - state_of_charge_his) / self.TES.delta_t
+        self.heatPump.Q_flow_TES = Q_flow_TES
+
+        self.TES.mode = self.get_mode_TES()
+
+        ###############################################################################################################
+
+        # if self.index == 1:
+        #     print(f"Q_flow_theo_TES_in: {Q_flow_theo_TES_in * 1e-3} kW")
+        #     print(f"Q_flow_theo_TES_out: {Q_flow_theo_TES_out * 1e-3} kW")
+        #     print(f"Q_flow_TES: {Q_flow_TES * 1e-3} kW")
+        #     print(self.TES.mode)
+        #     print(f"state of charge his: {state_of_charge_his * 1e-6} MJ")
+        #     print(f"state of charge: {state_of_charge * 1e-6} MJ")
+        #
+        #     print(f"P_el HP: {self.heatPump.P_el * 1e-3} kW")
+        #     print(f"P_el discharge: {self.P_el_discharge * 1e-3} kW")
+
 

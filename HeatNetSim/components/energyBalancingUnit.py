@@ -3,14 +3,14 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 23.05.24, 11:22
+#     Last change on 03.07.24, 13:00
 #     Last change by Sina
 #    *****************************************************************************
 from .compressionChiller import CompressionChiller
 from .node import *
 from ..components.heatPump import HeatPump
 from ..components.pump import Pump
-from ..components.storage import Storage
+from ..components.thermalEnergyStorage import thermalEnergyStorage as TES
 
 STANDARD_TEMPERATURE = 288.15
 STANDARD_PRESSURE = 101325
@@ -54,16 +54,16 @@ class EnergyBalancingUnit:
                                                      T_sec=279.15, delta_T_sec=10, delta_T_pri=10,
                                                      chiller_type='water_to_water')
         self.pump = Pump(pump_index=self.index, inlet=self.inlet, outlet=self.outlet, flow_rate=self.flow_rate)
-        self.storage = Storage(storage_index=self.index, inlet=self.inlet, outlet=self.outlet)
+        self.TES = TES(TES_index=self.index, inlet=self.inlet, outlet=self.outlet)
         self.Q_flow_max = None
-        self.Q_flow_storage = 0
+        self.Q_flow_TES = 0
 
     def calc_thermal_supply(self):
         thermal_supply = (self.calc_flow_rate() * self.specific_heat_capacity *
                           (self.outlet.temperature - self.inlet.temperature))
         # positive means heat supply, negative means cooling supply
         if thermal_supply > 0:
-            thermal_supply += self.Q_flow_storage
+            thermal_supply += self.Q_flow_TES
         self.thermal_supply = thermal_supply
         return thermal_supply
 
@@ -102,22 +102,27 @@ class EnergyBalancingUnit:
         input_energy = input_electricity_HP + input_electricity_chiller
         return input_energy
 
-    def update_storage(self):
-        state_of_charge_his = self.storage.state_of_charge
-        storage_capacity = self.storage.storage_capacity
+    def get_mode_TES(self):
+        mode = 'neutral'
+        if self.Q_flow_TES > 0:
+            mode = 'charge'
+        elif self.Q_flow_TES < 0:
+            mode = 'discharge'
+        return mode
 
-        self.storage.mode = 'neutral'
-        Q_flow_storage = 0
-        if self.thermal_supply < self.Q_flow_max and state_of_charge_his < storage_capacity:
-            self.storage.mode = 'charge'
-            Q_flow_storage = self.Q_flow_max - self.thermal_supply
-        elif self.thermal_supply > self.Q_flow_max and state_of_charge_his > 0:
-            self.storage.mode = 'decharge'
-            Q_flow_storage = self.thermal_supply - self.Q_flow_max
+    def controller_TES(self):
+        state_of_charge_his = self.TES.state_of_charge
+        TES_capacity = self.TES.TES_capacity
 
-        if self.storage.mode == 'decharge':
-            Q_flow_storage = min(Q_flow_storage, self.storage.Q_flow_max)
+        # calculate theoretical charging and discharging power
+        Q_flow_theo_TES = self.Q_flow_max - self.calc_thermal_supply()  # positiv: TES is charged, negativ: TES is discharged
 
-        Q_flow_storage_act = self.storage.calc_Q_flow_actual(Q_flow=Q_flow_storage)
+        # calculate state of charge
+        state_of_charge = max(min(state_of_charge_his + Q_flow_theo_TES * self.TES.delta_t, TES_capacity), 0)
+        self.TES.state_of_charge = state_of_charge
 
-        self.Q_flow_storage = Q_flow_storage_act
+        # calculate actual heat flow into/from TES
+        Q_flow_TES = (state_of_charge - state_of_charge_his) / self.TES.delta_t
+        self.Q_flow_TES = Q_flow_TES
+
+        self.TES.mode = self.get_mode_TES()

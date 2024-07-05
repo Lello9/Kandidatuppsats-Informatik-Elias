@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 02.07.24, 14:17
+#     Last change on 03.07.24, 09:35
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -23,7 +23,7 @@ class HeatPump:
 
         self.condensing_heat = heat_demand_consumer
         self.heat_demand_consumer = heat_demand_consumer
-        self.Q_flow_storage = 0
+        self.Q_flow_TES = 0
         self.heat_demand_pri = heat_demand_pri
 
         self.T_sec = T_sec
@@ -34,7 +34,7 @@ class HeatPump:
         self.ambient_temp = ambient_temp
 
         self.P_el = 0
-        self.COP = 3 # initial COP
+        self.COP = 3  # initial COP
 
     def set_heat_pump_on(self):
         heat_pump_on = False
@@ -50,7 +50,7 @@ class HeatPump:
         return P_el
 
     def calc_condensing_heat(self):
-        condensing_heat = self.heat_demand_consumer + self.Q_flow_storage
+        condensing_heat = self.heat_demand_consumer + self.Q_flow_TES
         self.condensing_heat = condensing_heat
         return condensing_heat
 

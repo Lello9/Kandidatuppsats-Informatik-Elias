@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 02.07.24, 16:16
+#     Last change on 03.07.24, 13:00
 #     Last change by Sina
 #    *****************************************************************************
 import random
@@ -53,7 +53,8 @@ class Network:
         self.ebu_warm_prev = nodes[int(energyBalancingUnits[1].outlet_index)].temperature
         self.ebu_cold_prev = nodes[int(energyBalancingUnits[1].inlet_index)].temperature
 
-        self.location_storage = None
+        self.location_TES = None
+        self.use_TES = False
 
         self.count_time_steps = list()
 
@@ -255,12 +256,12 @@ class Network:
         # flow initialization
         mass_flow_total = 0
         for i in range(n_substations):
-            mass_flow_total += substations[i + 1].flow_rate
+            mass_flow_total += substations[i + 1].calc_flow_rate()
         if self.wasteHeatSources is not None:
             for i in range(len(self.wasteHeatSources)):
-                mass_flow_total += self.wasteHeatSources[i + 1].flow_rate
+                mass_flow_total += self.wasteHeatSources[i + 1].calc_flow_rate()
 
-        nodes[int(energyBalancingUnits[1].inlet_index)].flow = mass_flow_total # cold side
+        nodes[int(energyBalancingUnits[1].inlet_index)].flow = mass_flow_total  # cold side
         nodes[int(energyBalancingUnits[1].outlet_index)].flow = - mass_flow_total  # warm side
 
         nodal_flow_init = [x.flow if x.flow is not None else 0 for x in nodes.values()]
