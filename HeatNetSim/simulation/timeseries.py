@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 03.07.24, 13:09
+#     Last change on 17.07.24, 10:39
 #     Last change by Sina
 #    *****************************************************************************
 import pandas as pd
@@ -214,9 +214,9 @@ def save_time_series_results(network, results, save_nodal_pressure=True, save_no
     return results
 
 def update_demands(t, full_network, results, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand,
-               profiles_waste_heat_temp, profiles_ambient_temp, error_log):
+               profiles_waste_heat_temp, profiles_ambient_temp, error_log, delta_T_adapt=0):
     start = time.time()
-    full_network.ebu_warm = profiles_ebu_temp['warm'].iloc[t]
+    full_network.ebu_warm = profiles_ebu_temp['warm'].iloc[t] + delta_T_adapt
     full_network.ebu_cold = profiles_ebu_temp['cold'].iloc[t]
 
     for i in full_network.substations.keys():
@@ -232,7 +232,6 @@ def update_demands(t, full_network, results, profiles_ebu_temp, profiles_heat, p
              (0, profiles_waste_heat_demand[str(profiles_waste_heat_demand.columns[i])].iloc[t],
               profiles_waste_heat_temp[str(profiles_waste_heat_temp.columns[i])].iloc[t]))
 
-    ############################################## CONTROLLER SUBSTATION ##############################################
 def controller(t, full_network):
     if t == 0:
         print(f"use TES")
@@ -246,7 +245,6 @@ def controller(t, full_network):
 
     for i in range(0, len(full_network.substations)):
         full_network.substations[i + 1].controller_PV_TES()
-    ############################################## CONTROLLER SUBSTATION ##############################################
 
 def simulation(t, full_network, profiles_heat, error_log, results):
     try:
@@ -264,9 +262,6 @@ def simulation(t, full_network, profiles_heat, error_log, results):
                                        save_elec_demand_pump_all=True, save_elec_demand_HP_chiller_single=True,
                                        save_state_of_charge_TES=True)
     return full_network, results
-
-
-
 
 def simulation_old(t, full_network, results, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand,
                profiles_waste_heat_temp, profiles_ambient_temp, error_log):
