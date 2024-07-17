@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 03.07.24, 11:12
+#     Last change on 17.07.24, 10:39
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -83,9 +83,9 @@ class Substation:
 
         if self.cooling_exchange == 'chiller':
             self.cooling_demand_consumer = cooling_demand
+            self.compressionChiller.evaporation_heat = cooling_demand
             if cooling_demand == 0:
                 self.cooling_demand_pri = cooling_demand
-            self.compressionChiller.evaporation_heat = cooling_demand
         elif self.cooling_exchange == 'heat_exchanger':
             self.cooling_demand_pri = cooling_demand
             self.compressionChiller.cooling_demand_pri = cooling_demand
@@ -180,18 +180,3 @@ class Substation:
         self.heatPump.Q_flow_TES = Q_flow_TES
 
         self.TES.mode = self.get_mode_TES()
-
-        ###############################################################################################################
-
-        # if self.index == 1:
-        #     print(f"Q_flow_theo_TES_in: {Q_flow_theo_TES_in * 1e-3} kW")
-        #     print(f"Q_flow_theo_TES_out: {Q_flow_theo_TES_out * 1e-3} kW")
-        #     print(f"Q_flow_TES: {Q_flow_TES * 1e-3} kW")
-        #     print(self.TES.mode)
-        #     print(f"state of charge his: {state_of_charge_his * 1e-6} MJ")
-        #     print(f"state of charge: {state_of_charge * 1e-6} MJ")
-        #
-        #     print(f"P_el HP: {self.heatPump.P_el * 1e-3} kW")
-        #     print(f"P_el discharge: {self.P_el_discharge * 1e-3} kW")
-
-

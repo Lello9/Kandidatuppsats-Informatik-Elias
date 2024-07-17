@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 03.07.24, 13:00
+#     Last change on 17.07.24, 10:37
 #     Last change by Sina
 #    *****************************************************************************
 import random
@@ -18,9 +18,9 @@ np.set_printoptions(threshold=sys.maxsize)
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-INITIAL_TEMPERATURE = 20 + 273.15
-INITIAL_TEMPERATURE_WARM = 30 + 273.15
-INITIAL_TEMPERATURE_COLD = 20 + 273.15
+INITIAL_TEMPERATURE = 90 + 273.15
+INITIAL_TEMPERATURE_WARM = 90 + 273.15
+INITIAL_TEMPERATURE_COLD = 80 + 273.15
 
 class Network:
     """
@@ -57,6 +57,8 @@ class Network:
         self.use_TES = False
 
         self.count_time_steps = list()
+
+        self.test_run = False
 
     def update_ambient_temp(self, ambient_temp):
         self.ambient_temp = ambient_temp
@@ -280,11 +282,11 @@ class Network:
             self.time_step_reset = self.time_step
             for i in range(len(self.nodes)):
                 self.nodes[i + 1].inflow_time = None
-                if nodal_flow_init[self.energyBalancingUnits[1].inlet_index - 1] > 0: # heating mode
+                if nodal_flow_init[self.energyBalancingUnits[1].inlet_index - 1] > 0:  # heating mode
                     self.nodes[self.energyBalancingUnits[1].outlet_index].inflow_time = 0
                     self.nodes[(np.where(connection_matrix[self.energyBalancingUnits[1].outlet_index - 1] == 1)[0] + 1)
                     .item()].inflow_time = 0
-                elif nodal_flow_init[self.energyBalancingUnits[1].outlet_index - 1] > 0: # cooling mode
+                elif nodal_flow_init[self.energyBalancingUnits[1].outlet_index - 1] > 0:  # cooling mode
                     self.nodes[self.energyBalancingUnits[1].inlet_index].inflow_time = 0
                     self.nodes[(np.where(connection_matrix[self.energyBalancingUnits[1].inlet_index - 1] == 1)[0] + 1).
                     item()].inflow_time = 0
@@ -383,7 +385,7 @@ class Network:
         # write positive and negative flow values for plotting results
         heating_flow = 0
         cooling_flow = 0
-        ebu_thermal_consumption = 0 # refers to EBU
+        ebu_thermal_consumption = 0  # refers to EBU
         p_el_HP = 0
         p_el_chiller = 0
         p_el_pump = 0
@@ -523,19 +525,43 @@ class Network:
         logger.info(f'Simulation converges in {n_iter} iterations.')
         # logger.info(p)
 
-        nodal_gas_inflow_temperature = (calculate_nodal_inflow_states
-                                        (self.nodes, self.connections, self.connections_energybalancingunit,
-                                         mapping_connections, f_mat, time_step, self.delta_t, self.time_step_reset))
+        if self.test_run == False:
+            for j in range(50):
+                # print(f"temp his before: {self.nodes[190].temp_history}")
 
-        self.ebu_warm_prev = self.nodes[int(self.energyBalancingUnits[1].outlet_index)].temperature
-        self.ebu_cold_prev = self.nodes[int(self.energyBalancingUnits[1].inlet_index)].temperature
+                nodal_gas_inflow_temperature = (calculate_nodal_inflow_states(self.nodes, self.connections,
+                                                self.connections_energybalancingunit, mapping_connections, f_mat,
+                                                time_step, self.delta_t, self.time_step_reset))
 
-        # assign temperature values to nodes
-        for i in range(int(n_nodes)):
-            if i + 1 != self.reference_node_ebu:
-                if nodal_gas_inflow_temperature[i + 1] is not None and not np.isnan(nodal_gas_inflow_temperature[i + 1]):
-                    self.nodes[i + 1].temperature = nodal_gas_inflow_temperature[i + 1]
-            self.nodes[i + 1].temp_history[self.time_step * self.delta_t] = nodal_gas_inflow_temperature[i + 1]
+                self.ebu_warm_prev = self.nodes[int(self.energyBalancingUnits[1].outlet_index)].temperature
+                self.ebu_cold_prev = self.nodes[int(self.energyBalancingUnits[1].inlet_index)].temperature
+
+                # assign temperature values to nodes
+                for i in range(1, int(n_nodes) + 1):
+                    if i != self.reference_node_ebu:
+                        if (nodal_gas_inflow_temperature[i] is not None
+                                and not np.isnan(nodal_gas_inflow_temperature[i])):
+                            self.nodes[i].temperature = nodal_gas_inflow_temperature[i]
+                    self.nodes[i].temp_history[self.time_step * self.delta_t] = nodal_gas_inflow_temperature[i]
+
+            # for i in range(1, int(n_nodes) + 1):
+            #     self.nodes[i].temp_history[self.time_step * self.delta_t] = nodal_gas_inflow_temperature[i]
+
+            print(f"temp his after: {self.nodes[79].temp_history[self.time_step * self.delta_t] - 273.15}")
+
+        # 1:
+        # np.float64(0.0): np.float64(362.02693780233824),
+        # np.float64(900.0): np.float64(362.85531825680886),
+        # np.float64(1800.0): np.float64(362.3448036787652),
+        # np.float64(2700.0): np.float64(363.03777708281757),
+        # np.float64(3600.0): np.float64(362.2795428429562)
+
+        # 10:
+        # np.float64(0.0): np.float64(362.2901927297211),
+        # np.float64(900.0): np.float64(361.7640549921938),
+        # np.float64(1800.0): np.float64(361.610660140223),
+        # np.float64(2700.0): np.float64(361.6020004045829),
+        # np.float64(3600.0): np.float64(361.50037499737084)
 
         (self.heating_flow, self.cooling_flow, self.p_el_HP, self.p_el_chiller, self.ebu_thermal_consumption,
          self.ebu_elec_consumption_HP, self.ebu_elec_consumption_chiller, self.p_el_pump) = self.calc_demand()

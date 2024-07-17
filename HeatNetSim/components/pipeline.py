@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 27.05.24, 09:27
+#     Last change on 15.07.24, 14:21
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -124,7 +124,7 @@ class Pipeline:
 
         if p1 - p2 > 0:
             return 1
-        elif p1 - p2 < 0 :
+        elif p1 - p2 < 0:
             return -1
         else:
             raise ValueError('Got condition case 0.')
@@ -149,7 +149,7 @@ class Pipeline:
         # determine Re under the assumption of laminar flow
         Re = lambda2/64
 
-        # check if Re is higher then critical Re number
+        # check if Re is higher than critical Re number
         if Re > 4000:
             # turbulent flow in case of higher Re number
             Re = -2 * (lambda2 ** 0.5) * math.log(2.51 / lambda2 ** 0.5 + 0.27 * roughness / diameter, 10)

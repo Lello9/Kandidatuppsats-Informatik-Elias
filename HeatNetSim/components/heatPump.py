@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 03.07.24, 09:35
+#     Last change on 15.07.24, 11:11
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -50,7 +50,10 @@ class HeatPump:
         return P_el
 
     def calc_condensing_heat(self):
-        condensing_heat = self.heat_demand_consumer + self.Q_flow_TES
+        if self.heat_demand_consumer is not None:
+            condensing_heat = self.heat_demand_consumer + self.Q_flow_TES
+        else:
+            condensing_heat = None
         self.condensing_heat = condensing_heat
         return condensing_heat
 
