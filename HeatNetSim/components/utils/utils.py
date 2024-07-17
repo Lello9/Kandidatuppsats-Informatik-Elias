@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 30.06.24, 10:04
+#     Last change on 17.07.24, 10:37
 #     Last change by Sina
 #    *****************************************************************************
 import math
@@ -165,7 +165,9 @@ def calculate_nodal_inflow_states(nodes, connections, connections_energybalancin
     nodal_gas_inflow_temperature = dict()
     i_nodes_dynamic = list()
 
-    for i_node, node in nodes.items():  # iterate over all nodes
+    # for i_node, node in nodes.items():  # iterate over all nodes
+    i_node = 194
+    for i in range(len(nodes)):
         inflow_from_node = np.where(flow_matrix[i_node-1] > 0)[0]  # find the supplying nodes
         if len(inflow_from_node) == 0:
             pass
@@ -176,12 +178,16 @@ def calculate_nodal_inflow_states(nodes, connections, connections_energybalancin
         total_inflow_temperature_times_flow_rate = 0
 
         for inlet_index in inflow_from_node:
+            # if i_node == 192:
+            #     print(f"inflow: {inflow_from_node}")
             inflow_rate = flow_matrix[i_node-1][inlet_index-1]
             if (type(connections[mapping_connections[i_node-1][inlet_index-1]]) is HeatNetSim.components.pipeline.
                     Pipeline):
                 pipeline = connections[mapping_connections[i_node-1][inlet_index-1]]
                 if nodes[inlet_index].inflow_time is not None:
                     t_arrive = nodes[inlet_index].inflow_time + pipeline.length / abs(pipeline.calc_flow_velocity())
+                    if i_node == 79:
+                        print(f"time: {time}, t_arrive: {t_arrive}")
                     if time > t_arrive:
                         nodes[i_node].inflow_time = t_arrive
                         time_history = ((time_real -
@@ -190,8 +196,14 @@ def calculate_nodal_inflow_states(nodes, connections, connections_energybalancin
                             T_in = None
                         else:
                             T_in = nodes[inlet_index].temp_history[time_history if time_history > 0 else 0]
+                            # T_in = None
+                        # if i_node == 192:
+                        #     print(f"T_in: {T_in}")
                         inflow_temperature = pipeline.calc_pipe_outlet_temp(inlet_temp=T_in)
+                        # if i_node == 195:
+                        #     print(f"inflow_temperature: {inflow_temperature}")
                     else:
+                        # print(f"too slow: {i_node}")
                         inflow_temperature = nodes[i_node].temperature
                 else:
                     inflow_temperature = nodes[i_node].temperature
@@ -207,6 +219,13 @@ def calculate_nodal_inflow_states(nodes, connections, connections_energybalancin
             total_inflow_temperature_times_flow_rate += inflow_rate * inflow_temperature
 
         nodal_gas_inflow_temperature[i_node] = total_inflow_temperature_times_flow_rate / total_inflow
+        # if i_node == 195:
+        #     print(f"final: {total_inflow_temperature_times_flow_rate / total_inflow}")
+
+        if i_node < len(nodes):
+            i_node += 1
+        elif i_node == len(nodes):
+            i_node = 1
 
     return nodal_gas_inflow_temperature
 
