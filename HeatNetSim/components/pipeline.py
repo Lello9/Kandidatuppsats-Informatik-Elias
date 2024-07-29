@@ -3,9 +3,10 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 15.07.24, 14:21
+#     Last change on 29.07.24, 11:10
 #     Last change by Sina
 #    *****************************************************************************
+
 from .node import *
 from .utils.gas_mixture.gas_mixture import *
 
@@ -209,7 +210,7 @@ class Pipeline:
         T2_first = c * np.exp(-(alpha * length) / (abs(mass_flow) * cp)) + self.ambient_temp
         # temperature of outlet node without influence of thermal inertia of pipe wall
 
-        if abs(self.flow_rate) < 0.15:
+        if abs(mass_flow) < 0.15:
             T2_first = T1
         if T2_first < self.ambient_temp:
             T2_first = self.ambient_temp
@@ -219,7 +220,6 @@ class Pipeline:
                     (abs(mass_flow) / self.density * delta_t + volume_wall)
 
         self.T_wall = T2_second
-
         return T2_second
 
     def calc_pipe_heat_loss(self):

@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 20.03.24, 14:25
+#     Last change on 17.07.24, 10:44
 #     Last change by Sina
 #    *****************************************************************************
 from .utils.gas_mixture import *
@@ -49,7 +49,7 @@ class Node:
         self.flow = flow
         self.nodal_flow = nodal_flow
 
-        self.inflow_time = 0
+        self.inflow_time = []
         self.temp_history = dict()
 
 if __name__ == "__main__":

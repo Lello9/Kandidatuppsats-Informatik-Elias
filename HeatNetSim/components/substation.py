@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 17.07.24, 10:39
+#     Last change on 29.07.24, 11:10
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -69,6 +69,8 @@ class Substation:
 
         self.P_el_PV = None
         self.P_el_discharge = None
+
+        self.inflow_temperature = 273.15 + 80
 
     def update_demands(self, heat_demand, cooling_demand):
         if self.heat_exchange == 'heat_pump':
