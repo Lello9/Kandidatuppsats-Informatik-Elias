@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 17.07.24, 10:37
+#     Last change on 29.07.24, 11:15
 #     Last change by Sina
 #    *****************************************************************************
 import math
@@ -151,10 +151,8 @@ def calculate_junction_composition(outlet_mass_flow_1, outlet_mass_flow_2, gas_m
             gas] * q2) / total_volumetric_flow_rate
     return junction_gas_composition
 
-#############################################################################################################
-
 def calculate_nodal_inflow_states(nodes, connections, connections_energybalancingunit, mapping_connections, flow_matrix,
-                                  time_step, delta_t, time_step_reset):
+                                  time_step, delta_t, time_step_reset, reference_node):
     # real time
     time_real = (time_step + 1) * delta_t
     # real time updated in case of temperature step
@@ -166,7 +164,8 @@ def calculate_nodal_inflow_states(nodes, connections, connections_energybalancin
     i_nodes_dynamic = list()
 
     # for i_node, node in nodes.items():  # iterate over all nodes
-    i_node = 194
+    i_node = reference_node + 1
+
     for i in range(len(nodes)):
         inflow_from_node = np.where(flow_matrix[i_node-1] > 0)[0]  # find the supplying nodes
         if len(inflow_from_node) == 0:
@@ -178,40 +177,34 @@ def calculate_nodal_inflow_states(nodes, connections, connections_energybalancin
         total_inflow_temperature_times_flow_rate = 0
 
         for inlet_index in inflow_from_node:
-            # if i_node == 192:
-            #     print(f"inflow: {inflow_from_node}")
             inflow_rate = flow_matrix[i_node-1][inlet_index-1]
+            list_position = len(nodes[inlet_index].inflow_time) - nodes[inlet_index].inflow_time.count(None) - 1
             if (type(connections[mapping_connections[i_node-1][inlet_index-1]]) is HeatNetSim.components.pipeline.
                     Pipeline):
                 pipeline = connections[mapping_connections[i_node-1][inlet_index-1]]
-                if nodes[inlet_index].inflow_time is not None:
-                    t_arrive = nodes[inlet_index].inflow_time + pipeline.length / abs(pipeline.calc_flow_velocity())
-                    if i_node == 79:
-                        print(f"time: {time}, t_arrive: {t_arrive}")
-                    if time > t_arrive:
-                        nodes[i_node].inflow_time = t_arrive
+                if nodes[inlet_index].inflow_time[list_position] is not None:
+                    t_arrive = (nodes[inlet_index].inflow_time[list_position]
+                                + pipeline.length / abs(pipeline.calc_flow_velocity()))
+                    if time_real > t_arrive:
+                        nodes[i_node].inflow_time[list_position] = t_arrive
                         time_history = ((time_real -
                                          (pipeline.length / abs(pipeline.calc_flow_velocity()))) // delta_t) * delta_t
                         if time_history not in nodes[inlet_index].temp_history.keys():
                             T_in = None
                         else:
                             T_in = nodes[inlet_index].temp_history[time_history if time_history > 0 else 0]
-                            # T_in = None
-                        # if i_node == 192:
-                        #     print(f"T_in: {T_in}")
                         inflow_temperature = pipeline.calc_pipe_outlet_temp(inlet_temp=T_in)
-                        # if i_node == 195:
-                        #     print(f"inflow_temperature: {inflow_temperature}")
                     else:
-                        # print(f"too slow: {i_node}")
                         inflow_temperature = nodes[i_node].temperature
                 else:
                     inflow_temperature = nodes[i_node].temperature
             elif (type(connections[mapping_connections[i_node-1][inlet_index-1]]) is HeatNetSim.components.substation.
                     Substation):
-                inflow_temperature = connections[mapping_connections[i_node - 1][inlet_index - 1]].calc_pipe_outlet_temp()
-                if nodes[inlet_index].inflow_time is not None and nodes[inlet_index].inflow_time > 0:
-                    nodes[i_node].inflow_time = nodes[inlet_index].inflow_time
+                inflow_temperature = (
+                    connections[mapping_connections[i_node - 1][inlet_index - 1]].calc_pipe_outlet_temp())
+                if (nodes[inlet_index].inflow_time[list_position] is not None
+                        and nodes[inlet_index].inflow_time[list_position] > 0):
+                    nodes[i_node].inflow_time[list_position] = nodes[inlet_index].inflow_time[list_position]
             else:
                 inflow_temperature = connections[mapping_connections[i_node - 1][inlet_index - 1]].calc_pipe_outlet_temp()
 
@@ -219,8 +212,6 @@ def calculate_nodal_inflow_states(nodes, connections, connections_energybalancin
             total_inflow_temperature_times_flow_rate += inflow_rate * inflow_temperature
 
         nodal_gas_inflow_temperature[i_node] = total_inflow_temperature_times_flow_rate / total_inflow
-        # if i_node == 195:
-        #     print(f"final: {total_inflow_temperature_times_flow_rate / total_inflow}")
 
         if i_node < len(nodes):
             i_node += 1
