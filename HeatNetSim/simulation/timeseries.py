@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 17.07.24, 10:39
+#     Last change on 03.08.24, 14:04
 #     Last change by Sina
 #    *****************************************************************************
 import pandas as pd
@@ -163,9 +163,9 @@ def run_time_series(network, file_heat=None, file_cooling=None, file_ebu_temp=No
 def save_time_series_results(network, results, save_nodal_pressure=True, save_nodal_temperature=True,
                              save_pipeline_massflow=True, save_heating_flow=True, save_cooling_flow=True,
                              save_ebu_thermal_consumption=True, save_ebu_elec_consumption=True,
-                             save_elec_demand_HP_all=True, save_elec_demand_chiller_all=True, save_elec_demand_pump_all=True,
-                             save_elec_demand_HP_chiller_single=True, save_state_of_charge_TES=True):
-
+                             save_elec_demand_HP_all=True, save_elec_demand_chiller_all=True,
+                             save_elec_demand_pump_all=True, save_elec_demand_HP_chiller_single=True,
+                             save_state_of_charge_TES=True):
     if save_nodal_pressure:
         results['nodal_pressure'].append([float(node.pressure) for node in network.nodes.values()])
     if save_nodal_temperature:
@@ -173,9 +173,9 @@ def save_time_series_results(network, results, save_nodal_pressure=True, save_no
     if save_pipeline_massflow:
         results['pipeline_massflow'].append([float(pipeline.flow_rate) for pipeline in network.pipelines.values()])
     if save_elec_demand_HP_chiller_single:
-        results['elec_demand_substation_single'].append([(float(substation.heatPump.P_el) + float(substation.compressionChiller.P_el)
-                                                          + float(substation.pump.P_el)) for substation in
-                                                         network.substations.values()])
+        results['elec_demand_substation_single'].append(
+            [(float(substation.heatPump.P_el) + float(substation.compressionChiller.P_el) + float(substation.pump.P_el))
+             for substation in network.substations.values()])
     if save_state_of_charge_TES:
         if network.location_TES == 'substations':
             results['state_of_charge_TES'].append([float(substation.TES.state_of_charge) for substation in
@@ -213,8 +213,9 @@ def save_time_series_results(network, results, save_nodal_pressure=True, save_no
 
     return results
 
-def update_demands(t, full_network, results, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand,
-               profiles_waste_heat_temp, profiles_ambient_temp, error_log, delta_T_adapt=0):
+def update_demands(t, full_network, results, profiles_ebu_temp, profiles_heat, profiles_cooling,
+                   profiles_waste_heat_demand, profiles_waste_heat_temp, profiles_ambient_temp, error_log,
+                   delta_T_adapt=0):
     start = time.time()
     full_network.ebu_warm = profiles_ebu_temp['warm'].iloc[t] + delta_T_adapt
     full_network.ebu_cold = profiles_ebu_temp['cold'].iloc[t]
@@ -263,8 +264,8 @@ def simulation(t, full_network, profiles_heat, error_log, results):
                                        save_state_of_charge_TES=True)
     return full_network, results
 
-def simulation_old(t, full_network, results, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand,
-               profiles_waste_heat_temp, profiles_ambient_temp, error_log):
+def simulation_old(t, full_network, results, profiles_ebu_temp, profiles_heat, profiles_cooling,
+                   profiles_waste_heat_demand, profiles_waste_heat_temp, profiles_ambient_temp, error_log):
     start = time.time()
     full_network.ebu_warm = profiles_ebu_temp['warm'].iloc[t]
     full_network.ebu_cold = profiles_ebu_temp['cold'].iloc[t]
