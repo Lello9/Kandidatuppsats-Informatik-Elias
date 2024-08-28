@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 29.07.24, 11:14
+#     Last change on 28.08.24, 19:03
 #     Last change by Sina
 #    *****************************************************************************
 import random
@@ -18,9 +18,9 @@ np.set_printoptions(threshold=sys.maxsize)
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-INITIAL_TEMPERATURE = 90 + 273.15
-INITIAL_TEMPERATURE_WARM = 90 + 273.15
-INITIAL_TEMPERATURE_COLD = 80 + 273.15
+INITIAL_TEMPERATURE = 20 + 273.15
+INITIAL_TEMPERATURE_WARM = 30 + 273.15
+INITIAL_TEMPERATURE_COLD = 20 + 273.15
 
 class Network:
     """
@@ -511,7 +511,7 @@ class Network:
 
             x = list()
             for i in range(len(target_flow)):
-                if target_flow[i] > 0.1:
+                if target_flow[i] > 0.01:
                     x.append(abs(delta_flow[i] / target_flow[i]))
 
             err = max(x)

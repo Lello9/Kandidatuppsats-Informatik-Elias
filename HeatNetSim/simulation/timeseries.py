@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 04.08.24, 10:31
+#     Last change on 28.08.24, 20:29
 #     Last change by Sina
 #    *****************************************************************************
 import pandas as pd
@@ -104,9 +104,14 @@ def run_time_series(network, file_heat=None, file_cooling=None, file_ebu_temp=No
         results_to_save = ['nodal_pressure', 'nodal_temperature', 'pipeline_massflow', 'heating_flow', 'cooling_flow',
                           'ebu_thermal_consumption', 'ebu_elec_consumption_HP', 'ebu_elec_consumption_chiller',
                           'elec_demand_HP_all', 'elec_demand_chiller_all', 'elec_demand_pump_all',
-                          'elec_demand_substation_single', 'state_of_charge_TES', 'mode_TES', 'TES_capacity']
+                          'elec_demand_substation_single', 'state_of_charge_TES', 'mode_TES', 'TES_capacity',
+                           'waste_heat_electrolyzer']
     elif network.use_TES == False:
         results_to_save = ['nodal_pressure', 'nodal_temperature', 'pipeline_massflow', 'heating_flow', 'cooling_flow',
+                           'ebu_thermal_consumption', 'ebu_elec_consumption_HP', 'ebu_elec_consumption_chiller',
+                           'elec_demand_HP_all', 'elec_demand_chiller_all', 'elec_demand_pump_all',
+                           'elec_demand_substation_single', 'waste_heat_electrolyzer']
+    results_to_save = ['nodal_pressure', 'nodal_temperature', 'pipeline_massflow', 'heating_flow', 'cooling_flow',
                            'ebu_thermal_consumption', 'ebu_elec_consumption_HP', 'ebu_elec_consumption_chiller',
                            'elec_demand_HP_all', 'elec_demand_chiller_all', 'elec_demand_pump_all',
                            'elec_demand_substation_single']
@@ -165,7 +170,7 @@ def save_time_series_results(network, results, save_nodal_pressure=True, save_no
                              save_ebu_thermal_consumption=True, save_ebu_elec_consumption=True,
                              save_elec_demand_HP_all=True, save_elec_demand_chiller_all=True,
                              save_elec_demand_pump_all=True, save_elec_demand_HP_chiller_single=True,
-                             save_state_of_charge_TES=True):
+                             save_state_of_charge_TES=True, save_waste_heat_electrolyzer=True):
     if save_nodal_pressure:
         results['nodal_pressure'].append([float(node.pressure) for node in network.nodes.values()])
     if save_nodal_temperature:
@@ -210,6 +215,8 @@ def save_time_series_results(network, results, save_nodal_pressure=True, save_no
     if save_ebu_elec_consumption:
         results['ebu_elec_consumption_HP'].append([float(ebu_elec_consumption_HP)])
         results['ebu_elec_consumption_chiller'].append([float(ebu_elec_consumption_chiller)])
+    if save_waste_heat_electrolyzer:
+        results['waste_heat_electrolyzer'].append([float(network.wasteHeatSources[1].cooling_demand_pri)])
 
     return results
 
@@ -261,7 +268,7 @@ def simulation(t, full_network, profiles_heat, error_log, results):
                                        save_ebu_thermal_consumption=True, save_ebu_elec_consumption=True, 
                                        save_elec_demand_HP_all=True, save_elec_demand_chiller_all=True,
                                        save_elec_demand_pump_all=True, save_elec_demand_HP_chiller_single=True,
-                                       save_state_of_charge_TES=True)
+                                       save_state_of_charge_TES=True, save_waste_heat_electrolyzer=False)
     return full_network, results
 
 def simulation_old(t, full_network, results, profiles_ebu_temp, profiles_heat, profiles_cooling,

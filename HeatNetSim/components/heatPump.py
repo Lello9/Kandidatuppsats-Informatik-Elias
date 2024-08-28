@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 15.07.24, 11:11
+#     Last change on 06.08.24, 15:49
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -47,6 +47,8 @@ class HeatPump:
     def calc_power_consumption(self):
         P_el = self.calc_condensing_heat() / self.calc_COP()
         self.P_el = P_el
+        if P_el < 0:
+            print(f"Warning: Negativ electricity consumption of HP!")
         return P_el
 
     def calc_condensing_heat(self):

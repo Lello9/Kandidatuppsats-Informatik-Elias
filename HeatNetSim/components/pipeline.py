@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 29.07.24, 11:10
+#     Last change on 12.08.24, 15:06
 #     Last change by Sina
 #    *****************************************************************************
 
@@ -128,7 +128,11 @@ class Pipeline:
         elif p1 - p2 < 0:
             return -1
         else:
+            print(f"index: {self.index}")
+            print(f"p1: {p1}")
+            print(f"p2: {p2}")
             raise ValueError('Got condition case 0.')
+
 
     def calc_flow_rate(self):
         p1 = self.inlet.pressure
