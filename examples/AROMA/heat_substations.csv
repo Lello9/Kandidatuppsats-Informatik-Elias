@@ -1,0 +1,4 @@
+substation_index;inlet_index;outlet_index;T_set_sec;delta_T_sec;delta_T_pri;heat_exchange;cooling_exchange
+1;3;12;333.15;5;5;heat_pump;heat_exchanger
+2;6;15;333.15;5;5;heat_pump;heat_exchanger
+3;9;18;333.15;5;5;heat_pump;heat_exchanger
