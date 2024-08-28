@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 28.08.24, 20:29
+#     Last change on 28.08.24, 20:39
 #     Last change by Sina
 #    *****************************************************************************
 import pandas as pd
@@ -271,53 +271,3 @@ def simulation(t, full_network, profiles_heat, error_log, results):
                                        save_state_of_charge_TES=True, save_waste_heat_electrolyzer=False)
     return full_network, results
 
-def simulation_old(t, full_network, results, profiles_ebu_temp, profiles_heat, profiles_cooling,
-                   profiles_waste_heat_demand, profiles_waste_heat_temp, profiles_ambient_temp, error_log):
-    start = time.time()
-    full_network.ebu_warm = profiles_ebu_temp['warm'].iloc[t]
-    full_network.ebu_cold = profiles_ebu_temp['cold'].iloc[t]
-
-    for i in full_network.substations.keys():
-        full_network.substations[int(i)].heatPump.ebu_warm = full_network.ebu_warm
-        full_network.substations[int(i)].update_demands(profiles_heat[str(profiles_heat.columns[i])].iloc[t],
-                                                        profiles_cooling[str(profiles_cooling.columns[i])].iloc[t])
-    if profiles_ambient_temp is not None:
-        full_network.update_ambient_temp(profiles_ambient_temp['temp'].iloc[t])
-    if full_network.wasteHeatSources is not None:
-        for i in full_network.wasteHeatSources.keys():
-            full_network.wasteHeatSources[int(i)].ebu_cold = full_network.ebu_cold
-            (full_network.wasteHeatSources[int(i)].update_demands
-             (0, profiles_waste_heat_demand[str(profiles_waste_heat_demand.columns[i])].iloc[t],
-              profiles_waste_heat_temp[str(profiles_waste_heat_temp.columns[i])].iloc[t]))
-
-    ############################################## CONTROLLER SUBSTATION ##############################################
-
-    if t == 0:
-        print(f"use TES")
-        full_network.location_TES = 'substations'
-        for i in range(len(full_network.substations)):
-            full_network.substations[i + 1].TES.TES_capacity = 50000000  # J
-            full_network.substations[i + 1].TES.state_of_charge = \
-                (full_network.substations[i + 1].TES.TES_capacity * 0.5)
-            full_network.substations[i + 1].P_el_PV = 1000  # <------ input from PV system in W
-            full_network.substations[i + 1].P_el_discharge = 16000  # <------ discharge TES when higher than this value
-
-    for i in range(0, len(full_network.substations)):
-        full_network.substations[i + 1].controller_PV_TES()
-    ############################################## CONTROLLER SUBSTATION ##############################################
-
-    try:
-        start_simulation = time.time()
-        network = run_snapshot(full_network, t)
-        finish_simulation = time.time()
-    except RuntimeError:
-        error_log.append([full_network, profiles_heat.iloc[t]])
-    finish = time.time()
-
-    results = save_time_series_results(full_network, results, save_nodal_pressure=True, save_nodal_temperature=True,
-                                       save_pipeline_massflow=True, save_heating_flow=True, save_cooling_flow=True,
-                                       save_ebu_thermal_consumption=True, save_ebu_elec_consumption=True,
-                                       save_elec_demand_HP_all=True, save_elec_demand_chiller_all=True,
-                                       save_elec_demand_pump_all=True, save_elec_demand_HP_chiller_single=True,
-                                       save_state_of_charge_TES=True)
-    return full_network, results
