@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 27.05.24, 09:50
+#     Last change on 28.08.24, 21:01
 #     Last change by Sina
 #    *****************************************************************************
 
@@ -30,9 +30,10 @@ network = hns.create_network_from_csv(Path('.'))
 
 # start simulation
 for t in time_steps:
-    network, results = hns.simulation(t, network, results, profiles_ebu_temp, profiles_heat, profiles_cooling,
-                                      profiles_waste_heat_demand, profiles_waste_heat_temp, profiles_ambient_temp,
-                                      error_log)
+    hns.update_demands(t, network, results, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand,
+               profiles_waste_heat_temp, profiles_ambient_temp, error_log)
+    network, results = hns.simulation(t, network, profiles_heat, error_log, results)
+
 print(f"time series running completed")
 
 # save data in csv
