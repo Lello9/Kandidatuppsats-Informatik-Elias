@@ -3,7 +3,7 @@
 #   ******************************************************************************
 #     Copyright (c) 2024.
 #     Developed by Sina Dibos
-#     Last change on 28.08.24, 20:39
+#     Last change on 28.08.24, 20:55
 #     Last change by Sina
 #    *****************************************************************************
 import pandas as pd
@@ -239,20 +239,6 @@ def update_demands(t, full_network, results, profiles_ebu_temp, profiles_heat, p
             (full_network.wasteHeatSources[int(i)].update_demands
              (0, profiles_waste_heat_demand[str(profiles_waste_heat_demand.columns[i])].iloc[t],
               profiles_waste_heat_temp[str(profiles_waste_heat_temp.columns[i])].iloc[t]))
-
-def controller(t, full_network):
-    if t == 0:
-        print(f"use TES")
-        full_network.location_TES = 'substations'
-        for i in range(len(full_network.substations)):
-            full_network.substations[i + 1].TES.TES_capacity = 50000000  # J
-            full_network.substations[i + 1].TES.state_of_charge = \
-                (full_network.substations[i + 1].TES.TES_capacity * 0.5)
-            full_network.substations[i + 1].P_el_PV = 1000  # <------ input from PV system in W
-            full_network.substations[i + 1].P_el_discharge = 16000  # <------ discharge TES when higher than this value
-
-    for i in range(0, len(full_network.substations)):
-        full_network.substations[i + 1].controller_PV_TES()
 
 def simulation(t, full_network, profiles_heat, error_log, results):
     try:
