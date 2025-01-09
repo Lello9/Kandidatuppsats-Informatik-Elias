@@ -1,9 +1,9 @@
 #   #!/usr/bin/env python
 #   -*- coding: utf-8 -*-
 #   ******************************************************************************
-#     Copyright (c) 2024.
+#     Copyright (c) 2025.
 #     Developed by Sina Dibos
-#     Last change on 23.10.24, 16:16
+#     Last change on 09.01.25, 11:43
 #     Last change by Sina
 #    *****************************************************************************
 
@@ -20,7 +20,7 @@ time_series_ambient_temp = None
 time_series_waste_heat_demand = None
 time_series_waste_heat_temp = None
 
-stop_at_time_step = 1
+stop_at_time_step = None
 
 time_series_heat = time_series_heat[:stop_at_time_step]
 time_series_cooling = time_series_cooling[:stop_at_time_step]
@@ -40,10 +40,16 @@ for t in time_steps:
     hns.update_demands(t, network, results, profiles_ebu_temp, profiles_heat, profiles_cooling, profiles_waste_heat_demand,
                profiles_waste_heat_temp, profiles_ambient_temp, error_log)
     network, results = hns.simulation(t, network, profiles_heat, error_log, results, simple_system=True)
-
 print(f"time series running completed")
+
+# warning in case of negative pressure value
+for i in time_steps:
+    negative_value = any(x < 0 for x in results['nodal_pressure'][i])
+    if negative_value:
+        print(f"Warning: negative pressure value in results!")
 
 # save data in csv
 results = pd.DataFrame(data=results)
 print(results)
-results.to_csv(Path("./data/output/results.csv"))
+print(results['nodal_temperature'])
+# results.to_csv(Path("./data/output/results.csv"))

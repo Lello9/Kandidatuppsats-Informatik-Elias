@@ -1,9 +1,9 @@
 #   #!/usr/bin/env python
 #   -*- coding: utf-8 -*-
 #   ******************************************************************************
-#     Copyright (c) 2024.
+#     Copyright (c) 2025.
 #     Developed by Sina Dibos
-#     Last change on 23.10.24, 16:16
+#     Last change on 09.01.25, 14:24
 #     Last change by Sina
 #    *****************************************************************************
 import pandas as pd
@@ -273,6 +273,7 @@ def simulation(t, full_network, profiles_heat, error_log, results, simple_system
         error_log.append([full_network, profiles_heat.iloc[t]])
     finish = time.time()
 
+    # save results
     if simple_system:
         results = save_time_series_results(full_network, results, save_nodal_pressure=True, save_nodal_temperature=True,
                                            save_pipeline_massflow=True, save_heating_flow=True, save_cooling_flow=True,
