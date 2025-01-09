@@ -1,19 +1,23 @@
 #   #!/usr/bin/env python
 #   -*- coding: utf-8 -*-
 #   ******************************************************************************
-#     Copyright (c) 2024.
+#     Copyright (c) 2025.
 #     Developed by Sina Dibos
-#     Last change on 29.07.24, 11:15
+#     Last change on 09.01.25, 14:52
 #     Last change by Sina
 #    *****************************************************************************
 import math
-
-import HeatNetSim.components.energyBalancingUnit
 from pyparsing import col
 from collections import OrderedDict
 from scipy import sparse
 import numpy as np
+import copy
 
+import HeatNetSim.components.energyBalancingUnit
+
+from ..pipeline import Pipeline
+from ..substation import Substation
+from ..energyBalancingUnit import EnergyBalancingUnit
 
 def create_connection_matrix(n_nodes: int, components: dict, component_type: int, sparse_matrix: bool = False):
     row_ind = list()
@@ -67,91 +71,8 @@ def delete_matrix_rows_and_columns(matrix, to_remove):
 
     return new_matrix
 
-#############################################################################################################
 
-def gas_mixture_transportation(connection, time_step):
-    composition_history = connection.composition_history
-    batch_location_history = connection.batch_location_history
-    length = connection.length
-    velocity = connection.flow_velocity
-    if velocity is None:
-        velocity = 0
-    if velocity >= 0:
-        outlet_composition = connection.outlet.gas_mixture.composition
-    else:
-        outlet_composition = connection.inlet.gas_mixture.composition
-
-    while batch_location_history[0] >= length:  # if the head of a batch reached the end of the pipeline
-        outlet_composition = composition_history[0]
-        composition_history, batch_location_history = composition_history[1:], batch_location_history[1:]
-
-    batch_location_history = np.append(batch_location_history, 0)
-    composition_history = np.append(composition_history, connection.inlet.gas_mixture.composition)
-    batch_location_history += time_step * velocity
-
-    # update connection composition and batch location history
-    connection.composition_history = composition_history
-    connection.batch_location_history = batch_location_history
-    return outlet_composition, connection
-
-#############################################################################################################
-
-def gas_mixture_transportation(total_length, section_length, mass_flow, inlet_composition, outlet_composition, rho,
-                               cross_section_area, time_step, composition, location):
-
-    velocity = mass_flow_to_velocity(mass_flow, rho, cross_section_area)
-
-    while location[0] >= total_length:
-        outlet_composition = composition[0]
-        composition, location = composition[1:], location[1:]
-
-    location = np.append(location, 0)
-    composition = np.append(composition, inlet_composition)
-    if (total_length / section_length).is_integer():
-        for i in range(int(total_length / section_length)):
-            location[np.where((location >= i * section_length) & (location <= (i + 1) * section_length))] += (
-                    time_step * velocity[i])
-    else:
-        print("total length should be an integer multiple of section length.")
-    return outlet_composition, location, composition
-
-def temperature_transportation(total_length, section_length, mass_flow, inlet_temperature, outlet_temperature,
-                               cross_section_area, time_step, temperature, location):
-
-    velocity = mass_flow_to_velocity(mass_flow, rho, cross_section_area)
-
-    while location[0] >= total_length:
-        outlet_temperature = temperature[0]
-        temperature, location = temperature[1:], location[1:]
-
-    location = np.append(location, 0)
-    temperature = np.append(temperature, inlet_temperature)
-    if (total_length / section_length).is_integer():
-        for i in range(int(total_length / section_length)):
-            location[np.where((location >= i * section_length) & (location <= (i + 1) * section_length))] += (
-                    time_step * velocity[i])
-    else:
-        print("total length should be an integer multiple of section length.")
-    return outlet_temperature, location, temperature
-
-def calculate_junction_composition(outlet_mass_flow_1, outlet_mass_flow_2, gas_mixture1, gas_mixture2,
-                                    outlet_composition_1, outlet_composition_2):
-    specific_gas_constant1 = 8314.46261815324 / gas_mixture1.MolarMass
-    specific_gas_constant2 = 8314.46261815324 / gas_mixture2.MolarMass
-    rho1 = gas_mixture1.P / specific_gas_constant1 / gas_mixture1.T / gas_mixture1.Z
-    rho2 = gas_mixture2.P / specific_gas_constant2 / gas_mixture2.T / gas_mixture2.Z
-
-    q1 = outlet_mass_flow_1 / rho1
-    q2 = outlet_mass_flow_2 / rho2
-
-    junction_gas_composition = dict()
-    total_volumetric_flow_rate = q1 + q2
-    for gas in outlet_composition_1.keys():
-        junction_gas_composition[gas] = (outlet_composition_1[gas] * q1 + outlet_composition_2[
-            gas] * q2) / total_volumetric_flow_rate
-    return junction_gas_composition
-
-def calculate_nodal_inflow_states(nodes, connections, connections_energybalancingunit, mapping_connections, flow_matrix,
+def calculate_nodal_inflow_states_old(nodes, connections, connections_energybalancingunit, mapping_connections, flow_matrix,
                                   time_step, delta_t, time_step_reset, reference_node):
     # real time
     time_real = (time_step + 1) * delta_t
@@ -219,4 +140,136 @@ def calculate_nodal_inflow_states(nodes, connections, connections_energybalancin
             i_node = 1
 
     return nodal_gas_inflow_temperature
+
+########################################################################################################################
+
+def temperature_tracking(connection, time_step, delta_t, method="simple_mixing"):
+    """
+    Function to track gas composition and corresponding batch head locations inside a pipeline
+    :param connection:
+    :param time_step: Time series resolution [s]
+    :param method: Method to track gas composition
+    :return:
+    """
+    temperature_history = connection.temperature_history
+    batch_location_history = connection.batch_location_history
+    if type(connection) == Pipeline:
+        length = connection.length
+        velocity = connection.calc_flow_velocity()
+    outflow_temperature = connection.outflow_temperature
+
+    flow_rate = connection.flow_rate
+
+    # Record inflow gas mixture composition
+    if flow_rate is None:
+        velocity = 0
+    if flow_rate >= 0:
+        inflow_temperature = connection.inlet.temperature
+        outflow_temperature_prev = connection.outlet.temperature
+    else:
+        inflow_temperature = connection.outlet.temperature
+        outflow_temperature_prev = connection.inlet.temperature
+
+    if type(connection) == Pipeline:
+        outflow_temperature_theo = connection.calc_pipe_outlet_temp(inlet_temp=inflow_temperature)
+    else:
+        outflow_temperature_theo = connection.calc_pipe_outlet_temp()
+
+    if method == "batch_tracking":
+        # Batch-tracking (only for pipeline)
+        if type(connection) == Pipeline:
+            batch_location_history += delta_t * velocity  # Update batch head compositions and locations
+            batch_location_history = np.append(batch_location_history, 0)
+            temperature_history = np.append(temperature_history, outflow_temperature_prev)
+
+            outflow_temperature = temperature_history[0]
+
+            # Update outflow temperature
+            while abs(batch_location_history[0]) >= length:  # if the head of a batch reached the end of the pipeline
+                temperature_history[0] = outflow_temperature_theo
+                outflow_temperature = temperature_history[0]
+                temperature_history, batch_location_history = temperature_history[1:], batch_location_history[1:]
+
+            # update connection temperature and batch location history
+            connection.temperature_history = temperature_history
+            connection.batch_location_history = batch_location_history
+        else:
+            outflow_temperature = connection.calc_pipe_outlet_temp()
+    elif method == "simple_mixing":
+        outflow_temperature = outflow_temperature_theo
+    else:
+        print(f"Method {method} not implemented yet!")
+
+    connection.outflow_temperature = outflow_temperature  # Update outflow temperature
+    if flow_rate >= 0:
+        connection.outlet.temperature = outflow_temperature
+    else:
+        connection.inlet.temperature = outflow_temperature
+
+    return connection
+
+def create_branch_flow_matrix(nodes, connections, use_cuda=False):
+    n_nodes = len(nodes)
+    n_edges = len(connections)
+
+    _branch_flow_matrix = np.zeros((n_edges, n_nodes))
+    for _i, _connection in connections.items():
+        _branch_flow_matrix[_i][_connection.inlet_index-1] = - _connection.flow_rate
+        _branch_flow_matrix[_i][_connection.outlet_index-1] = _connection.flow_rate
+    return _branch_flow_matrix
+
+def create_nodal_temperature_matrix(nodes, connections, use_cuda=False):
+    _branch_flow_matrix = create_branch_flow_matrix(nodes, connections)
+
+    _nodal_inflow_matrix = np.where(_branch_flow_matrix > 0, _branch_flow_matrix, 0)
+
+    _branch_outflow_temperature = np.array([c.outflow_temperature for c in connections.values()])
+    _nodal_inflow_temperature = np.dot(_nodal_inflow_matrix.T, _branch_outflow_temperature)
+
+    _nodal_inflow_vector = np.sum(np.where(_branch_flow_matrix > 0, _branch_flow_matrix, 0), axis=0)
+
+    with np.errstate(divide='ignore', invalid='ignore'):
+        _nodal_temperature_vector = _nodal_inflow_temperature.T / _nodal_inflow_vector
+    # _nodal_composition_matrix = _nodal_inflow_composition.T / _nodal_inflow_vector
+
+    return _nodal_temperature_vector
+
+def update_temporary_nodal_temperature(nodes, nodal_temperature_vector):
+    """
+
+    :param nodes:
+    :param nodal_composition_matrix:
+    :return:
+    """
+    for _i in range(len(nodal_temperature_vector)):  # iterate over nodes
+        if np.any(np.isnan(nodal_temperature_vector[_i])):  # No inflow
+            pass
+        else:
+            nodes[_i + 1].temperature = nodal_temperature_vector[_i]
+    return nodes
+
+# @njit(boolean(float64[:, :], float64[:, :], float64, float64))
+def allclose_with_nan(a, b, rtol=1e-03, atol=1e-04):
+    # Check if arrays are close, considering NaNs
+    nan_equal = np.isnan(a) & np.isnan(b)
+    close_equal = np.isclose(a, b, rtol=rtol, atol=atol, equal_nan=False)
+    return np.all(nan_equal | close_equal)
+
+def calculate_nodal_inflow_states(nodes, connections, mapping_connections, tracking_method="simple_mixing",
+                                  use_cuda=False, time_step=0, delta_t=900):
+    _prev_nodal_temperature_vector = np.zeros(len(nodes))
+
+    for connection in connections.values():
+        connection = temperature_tracking(connection, time_step=time_step, delta_t=delta_t,
+                                              method=tracking_method)
+
+    _nodal_temperature_vector = create_nodal_temperature_matrix(nodes, connections)
+    nodes = update_temporary_nodal_temperature(nodes, _nodal_temperature_vector)
+    if allclose_with_nan(_nodal_temperature_vector, _prev_nodal_temperature_vector):
+        pass
+    else:
+        _prev_nodal_temperature_vector = _nodal_temperature_vector
+
+    return _nodal_temperature_vector
+
 
