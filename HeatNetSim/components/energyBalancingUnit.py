@@ -1,9 +1,9 @@
 #   #!/usr/bin/env python
 #   -*- coding: utf-8 -*-
 #   ******************************************************************************
-#     Copyright (c) 2024.
+#     Copyright (c) 2025.
 #     Developed by Sina Dibos
-#     Last change on 17.08.24, 12:02
+#     Last change on 09.01.25, 14:28
 #     Last change by Sina
 #    *****************************************************************************
 from .compressionChiller import CompressionChiller
@@ -57,6 +57,11 @@ class EnergyBalancingUnit:
         self.TES = TES(TES_index=self.index, inlet=self.inlet, outlet=self.outlet)
         self.Q_flow_max = None
         self.Q_flow_TES = 0
+
+        # temperature tracking
+        self.temperature_history = np.array([])
+        self.batch_location_history = np.array([])
+        self.outflow_temperature = None
 
     def calc_thermal_supply(self):
         thermal_supply = (self.calc_flow_rate() * self.specific_heat_capacity *

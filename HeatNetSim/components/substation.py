@@ -1,9 +1,9 @@
 #   #!/usr/bin/env python
 #   -*- coding: utf-8 -*-
 #   ******************************************************************************
-#     Copyright (c) 2024.
+#     Copyright (c) 2025.
 #     Developed by Sina Dibos
-#     Last change on 29.07.24, 11:10
+#     Last change on 09.01.25, 14:29
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -72,6 +72,11 @@ class Substation:
 
         self.inflow_temperature = 273.15 + 80
 
+        # temperature tracking
+        self.temperature_history = np.array([])
+        self.batch_location_history = np.array([])
+        self.outflow_temperature = None
+
     def update_demands(self, heat_demand, cooling_demand):
         if self.heat_exchange == 'heat_pump':
             self.heat_demand_consumer = heat_demand
@@ -136,8 +141,8 @@ class Substation:
         Calculate substation outlet temperature
         :return: Substation outlet temperature
         """
-        # heating mode if flow rate > 0
-        if self.flow_rate > 0:
+        # heating mode if flow rate >= 0
+        if self.flow_rate >= 0:
             if self.heatPump.heat_pump_on == False:
                 T_out = self.inlet.temperature - self.delta_T_pri
             elif self.heatPump.heat_pump_on == True:

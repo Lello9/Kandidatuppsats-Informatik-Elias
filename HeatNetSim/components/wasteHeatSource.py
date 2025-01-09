@@ -1,9 +1,9 @@
 #   #!/usr/bin/env python
 #   -*- coding: utf-8 -*-
 #   ******************************************************************************
-#     Copyright (c) 2024.
+#     Copyright (c) 2025.
 #     Developed by Sina Dibos
-#     Last change on 27.05.24, 09:27
+#     Last change on 09.01.25, 14:28
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
@@ -52,6 +52,11 @@ class WasteHeatSource:
                                                      T_sec=T_sec, delta_T_sec=10, delta_T_pri=10,
                                                      chiller_type='air_to_water')
         self.pump = Pump(pump_index=self.index, inlet=self.inlet, outlet=self.outlet, flow_rate=self.flow_rate)
+
+        # temperature tracking
+        self.temperature_history = np.array([])
+        self.batch_location_history = np.array([])
+        self.outflow_temperature = None
 
     def update_demands(self, heat_demand, cooling_demand, T_sec):
         self.heat_demand_pri = 0

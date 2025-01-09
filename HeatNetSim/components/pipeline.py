@@ -1,9 +1,9 @@
 #   #!/usr/bin/env python
 #   -*- coding: utf-8 -*-
 #   ******************************************************************************
-#     Copyright (c) 2024.
+#     Copyright (c) 2025.
 #     Developed by Sina Dibos
-#     Last change on 12.08.24, 15:06
+#     Last change on 09.01.25, 14:28
 #     Last change by Sina
 #    *****************************************************************************
 
@@ -62,6 +62,11 @@ class Pipeline:
         self.delta_t = None
 
         self.pressure_drop = 1
+
+        # temperature tracking
+        self.temperature_history = np.array([])
+        self.batch_location_history = np.array([])
+        self.outflow_temperature = None
 
     def calc_derivative(self):
         density = self.density  # value of dymola standard density
