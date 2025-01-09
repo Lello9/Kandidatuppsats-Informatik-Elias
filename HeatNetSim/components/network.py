@@ -1,9 +1,9 @@
 #   #!/usr/bin/env python
 #   -*- coding: utf-8 -*-
 #   ******************************************************************************
-#     Copyright (c) 2024.
+#     Copyright (c) 2025.
 #     Developed by Sina Dibos
-#     Last change on 28.08.24, 19:03
+#     Last change on 09.01.25, 14:59
 #     Last change by Sina
 #    *****************************************************************************
 import random
@@ -471,12 +471,6 @@ class Network:
             j_mat, f_mat_pipelines, f_mat = self.jacobian_matrix()
             mapping_connections = self.mapping_of_connections()
 
-            #################################################
-            if self.include_temperature_calculation == True:
-                # set previous temperature value of ebu to check if temperature step in energy balancing unit occurs
-                self.ebu_warm_prev = self.nodes[int(self.energyBalancingUnits[1].outlet_index)].temperature
-                self.ebu_cold_prev = self.nodes[int(self.energyBalancingUnits[1].inlet_index)].temperature
-
             nodal_flow = np.dot(f_mat_pipelines, np.ones(n_nodes))
 
             for i in self.nodes:
@@ -522,27 +516,13 @@ class Network:
                 logger.info(f'Simulation not converged in {max_iter} iteration(s)!')
                 raise RuntimeError()
 
+        nodal_gas_inflow_temperature = calculate_nodal_inflow_states(self.nodes, self.connections,
+                                                                     mapping_connections,
+                                                                     tracking_method='batch_tracking',
+                                                                     time_step=time_step, delta_t=self.delta_t)
+
         logger.info(f'Simulation converges in {n_iter} iterations.')
         # logger.info(p)
-
-        if self.include_temperature_calculation == True:
-            for j in range(50):
-                nodal_gas_inflow_temperature = (calculate_nodal_inflow_states(self.nodes, self.connections,
-                                                self.connections_energybalancingunit, mapping_connections, f_mat,
-                                                time_step, self.delta_t, self.time_step_reset, self.reference_node_ebu))
-
-                self.ebu_warm_prev = self.nodes[int(self.energyBalancingUnits[1].outlet_index)].temperature
-                self.ebu_cold_prev = self.nodes[int(self.energyBalancingUnits[1].inlet_index)].temperature
-
-                # assign temperature values to nodes
-                for i in range(1, int(n_nodes) + 1):
-                    if i != self.reference_node_ebu:
-                        if (nodal_gas_inflow_temperature[i] is not None
-                                and not np.isnan(nodal_gas_inflow_temperature[i])):
-                            self.nodes[i].temperature = nodal_gas_inflow_temperature[i]
-
-            # for i in range(1, int(n_nodes) + 1):
-            #     self.nodes[i].temp_history[self.time_step * self.delta_t] = nodal_gas_inflow_temperature[i]
 
         (self.heating_flow, self.cooling_flow, self.p_el_HP, self.p_el_chiller, self.ebu_thermal_consumption,
          self.ebu_elec_consumption_HP, self.ebu_elec_consumption_chiller, self.p_el_pump) = self.calc_demand()
