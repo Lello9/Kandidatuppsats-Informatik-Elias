@@ -1,9 +1,9 @@
 #   #!/usr/bin/env python
 #   -*- coding: utf-8 -*-
 #   ******************************************************************************
-#     Copyright (c) 2024.
+#     Copyright (c) 2025.
 #     Developed by Sina Dibos
-#     Last change on 06.08.24, 15:49
+#     Last change on 04.03.25, 10:42
 #     Last change by Sina
 #    *****************************************************************************
 from .node import *
