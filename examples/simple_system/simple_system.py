@@ -1,15 +1,20 @@
-#   #!/usr/bin/env python
-#   -*- coding: utf-8 -*-
-#   ******************************************************************************
-#     Copyright (c) 2025.
-#     Developed by Sina Dibos
-#     Last change on 09.01.25, 11:43
-#     Last change by Sina
-#    *****************************************************************************
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+# ******************************************************************************
+#   Copyright (c) 2025.
+#   Developed by Sina Dibos
+#   Last change on 09.01.25, 11:43
+#   Last change by Sina
+# ******************************************************************************
+
+import sys
+import os
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 
 import HeatNetSim as hns
 from pathlib import Path
 import pandas as pd
+import matplotlib.pyplot as plt  # <--- Ny import
 
 # read in data for demands
 time_series_heat = hns.read_profiles(Path("./data/input/heat_demands.csv"), delimiter=';')
@@ -20,7 +25,8 @@ time_series_ambient_temp = None
 time_series_waste_heat_demand = None
 time_series_waste_heat_temp = None
 
-stop_at_time_step = None
+stop_at_time_step = 100  # eller 200, eller ett lagom värde du vill testa
+
 
 time_series_heat = time_series_heat[:stop_at_time_step]
 time_series_cooling = time_series_cooling[:stop_at_time_step]
@@ -52,4 +58,18 @@ for i in time_steps:
 results = pd.DataFrame(data=results)
 print(results)
 print(results['nodal_temperature'])
-# results.to_csv(Path("./data/output/results.csv"))
+
+# ======================== NYTT: Plotta temperaturer ========================
+
+temperatures = results['nodal_temperature']
+
+for i in range(len(temperatures[0])):  # för varje nod
+    plt.plot([t[i] for t in temperatures], label=f'Nod {i+1}')
+
+plt.xlabel("Tidssteg")
+plt.ylabel("Temperatur (K)")
+plt.title("Temperatur i noder över tid")
+plt.legend()
+plt.grid(True)
+plt.tight_layout()
+plt.show()
