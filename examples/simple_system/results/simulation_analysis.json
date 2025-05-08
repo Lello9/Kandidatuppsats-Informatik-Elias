@@ -1,0 +1,93 @@
+{
+  "simulation_period": {
+    "start": "2021-04-30 07:00:00",
+    "end": "2024-04-07 23:00:00",
+    "total_hours": 2033.0
+  },
+  "peak_reduction": {
+    "absolute_w": 2777.777777777781,
+    "absolute_kw": 2.7777777777777812,
+    "percentage": 3.556693697538772
+  },
+  "energy_metrics": {
+    "total_energy_shifted_kwh": 2.777777777777787,
+    "charging_hours": 155.0,
+    "discharging_hours": 76.0
+  },
+  "tes_metrics": {
+    "capacity_wh": 120789000.00000001,
+    "avg_state_of_charge_wh": 5641704.623708805,
+    "utilization_percentage": 4.67071059757826
+  },
+  "economic_metrics": {
+    "cost_savings": 0.27777777777777873,
+    "price_differential": 0.1
+  },
+  "monthly_stats": {
+    "2021-04": {
+      "peak_reduction_kw": 2.7777777777777812,
+      "energy_shifted_kwh": -2.7777777777777786,
+      "cost_savings": 0.27777777777777785
+    },
+    "2021-07": {
+      "peak_reduction_kw": 5.5555555555555545,
+      "energy_shifted_kwh": 0.0,
+      "cost_savings": 0.0
+    },
+    "2021-10": {
+      "peak_reduction_kw": 0.0,
+      "energy_shifted_kwh": 0.0,
+      "cost_savings": 0.0
+    },
+    "2022-01": {
+      "peak_reduction_kw": 0.0,
+      "energy_shifted_kwh": 3.1355555555555705,
+      "cost_savings": 0.3135555555555571
+    },
+    "2022-04": {
+      "peak_reduction_kw": 1.0733333333333286,
+      "energy_shifted_kwh": -3.1355555555555457,
+      "cost_savings": 0.3135555555555546
+    },
+    "2022-07": {
+      "peak_reduction_kw": 0.0,
+      "energy_shifted_kwh": 0.0,
+      "cost_savings": 0.0
+    },
+    "2022-10": {
+      "peak_reduction_kw": 0.0,
+      "energy_shifted_kwh": 0.0,
+      "cost_savings": 0.0
+    },
+    "2023-01": {
+      "peak_reduction_kw": 0.0,
+      "energy_shifted_kwh": -1.0913936421275139e-14,
+      "cost_savings": 1.091393642127514e-15
+    },
+    "2023-04": {
+      "peak_reduction_kw": 0.0,
+      "energy_shifted_kwh": -2.1827872842550278e-14,
+      "cost_savings": 2.182787284255028e-15
+    },
+    "2023-07": {
+      "peak_reduction_kw": 0.0,
+      "energy_shifted_kwh": 0.0,
+      "cost_savings": 0.0
+    },
+    "2023-10": {
+      "peak_reduction_kw": 0.0,
+      "energy_shifted_kwh": 0.0,
+      "cost_savings": 0.0
+    },
+    "2024-01": {
+      "peak_reduction_kw": 0.0,
+      "energy_shifted_kwh": 5.5555555555555545,
+      "cost_savings": 0.5555555555555555
+    },
+    "2024-04": {
+      "peak_reduction_kw": 0.0,
+      "energy_shifted_kwh": -5.555555555555577,
+      "cost_savings": 0.5555555555555577
+    }
+  }
+}

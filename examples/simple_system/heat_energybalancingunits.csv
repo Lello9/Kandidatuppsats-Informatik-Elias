@@ -1,2 +1,5 @@
-ebu_index;inlet_index;outlet_index
-1;8;1
+ebu_index;name;inlet_index;outlet_index;node_type;heat_exchanger_type;design_supply_temp;design_return_temp;design_mass_flow;max_heat_power
+1;EBU1;1;4;consumer;heating;70;40;10;100000
+2;EBU2;2;4;consumer;heating;70;40;10;100000
+3;EBU3;3;4;consumer;heating;70;40;10;100000
+4;EBU4;4;5;consumer;heating;70;40;10;100000

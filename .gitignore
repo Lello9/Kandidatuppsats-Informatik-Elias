@@ -144,3 +144,10 @@ cython_debug/
 
 # PyCharm
 .idea/
+
+#ignore all .pkl files
+*.pkl
+
+
+
+

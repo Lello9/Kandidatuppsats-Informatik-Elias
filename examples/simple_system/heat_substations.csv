@@ -1,4 +1,4 @@
-substation_index;inlet_index;outlet_index;T_set_sec;delta_T_sec;delta_T_pri;heat_exchange;cooling_exchange
-1;3;10;333.15;10;10;heat_pump;heat_exchanger
-2;5;12;333.15;10;10;heat_pump;heat_exchanger
-3;7;14;333.15;10;10;heat_pump;heat_exchanger
+substation_index;name;inlet_index;outlet_index;node_type;heat_exchanger_type;design_supply_temp;design_return_temp;design_mass_flow;max_heat_power;T_set_sec;delta_T_sec;delta_T_pri;heat_exchange;design_power_sec;design_power_pri;T_supply_sec;T_return_sec;cooling_exchange
+1;Substation1;1;4;consumer;heating;70;40;10;100000;50;10;20;plate;50000;50000;55;45;none
+2;Substation2;2;4;consumer;heating;70;40;10;100000;50;10;20;plate;50000;50000;55;45;none
+3;Substation3;3;4;consumer;heating;70;40;10;100000;50;10;20;plate;50000;50000;55;45;none
