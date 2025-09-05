@@ -1,0 +1,29 @@
+# Thesis Project - Git Ignore
+# Data files
+customer_data/*.pkl
+customer_data/*.csv
+
+# Results
+results/
+experiments/output/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Logs
+*.log
+
+# Temporary files
+temp/
+*.tmp
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+
+# OS files
+.DS_Store
+Thumbs.db

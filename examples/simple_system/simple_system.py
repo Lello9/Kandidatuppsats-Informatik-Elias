@@ -377,7 +377,7 @@ def process_building_data(building_data_path, time_range=None):
     return result
 
 # ~~~~~~~~~~~~~~~~~~~~~~ PKL Data Entry Point ~~~~~~~~~~~~~~~~~~~~~~
-def run_large_pkl_simulation(pkl_file_path, sampling_method='seasonal', batch_size=720, peak_percentile=80, save_results=True):
+def run_large_pkl_simulation(pkl_file_path, sampling_method='seasonal', batch_size=720, peak_percentile=80, save_results=True, run_benchmark=False, control_strategy='rule_based', use_outdoor_temp=False):
     """
     Main entry point for running simulations with large PKL datasets
     
@@ -393,6 +393,12 @@ def run_large_pkl_simulation(pkl_file_path, sampling_method='seasonal', batch_si
         Percentile to use for peak threshold calculation (default: 80)
     save_results : bool
         Whether to save results to CSV and plots to PNG files
+    run_benchmark : bool
+        Whether to run benchmark comparison of different control strategies
+    control_strategy : str
+        Control strategy to use when not in benchmark mode: 'rule_based' (default) or 'time_of_use'
+    use_outdoor_temp : bool
+        Whether to incorporate outdoor temperature data into the simulation (default: False)
         
     Returns
     -------
@@ -445,18 +451,34 @@ def run_large_pkl_simulation(pkl_file_path, sampling_method='seasonal', batch_si
             }
             
             print(f"Sampled dataset has {len(building_data['heat_demand_w'])} data points")
-        
-        # Initialize network
+          # Initialize network
         network = hns.create_network_from_csv(Path('.'))
         print(f"Network loaded with {len(network.nodes)} nodes and {len(network.substations)} substations")
         
-        # Run sequential simulations
-        print("Starting sequential batch simulations...")
-        results_df = run_sequential_simulations(
-            building_data, network, 
-            peak_threshold_percentile=peak_percentile,
-            batch_size=batch_size
-        )
+        # Decide whether to run benchmark comparison or single strategy
+        if run_benchmark:
+            print("Running benchmark comparison of different control strategies...")
+            all_results, comparison_df = run_benchmark_comparison(
+                building_data, network,
+                peak_threshold_percentile=peak_percentile,
+                batch_size=batch_size
+            )
+            
+            # Return results for the specified control strategy
+            if control_strategy in all_results:
+                return all_results[control_strategy]['results_df'], all_results[control_strategy]['analysis']
+            else:
+                # Default to rule_based if specified strategy not found
+                return all_results['rule_based']['results_df'], all_results['rule_based']['analysis']
+        else:            # Run sequential simulations with single strategy
+            print(f"Starting sequential batch simulations with {control_strategy} strategy...")
+            results_df = run_sequential_simulations(
+                building_data, network,
+                control_strategy=control_strategy, 
+                peak_threshold_percentile=peak_percentile,
+                batch_size=batch_size,
+                use_outdoor_temp=use_outdoor_temp
+            )
         
         # Analyze results
         analysis = analyze_simulation_results(results_df)
@@ -504,9 +526,15 @@ def run_large_pkl_simulation(pkl_file_path, sampling_method='seasonal', batch_si
         return None, None
 
 # ~~~~~~~~~~~~~~~~~~~~~~ Simulation Functions ~~~~~~~~~~~~~~~~~~~~~~
-def run_peak_shaving_simulation(network, time_steps, time_series_heat, predicted_heat, peak_threshold, tes):
+def run_rule_based_peak_shaving(network, time_steps, time_series_heat, predicted_heat, peak_threshold, tes):
     """
-    Run the peak shaving simulation with error handling and consistent results tracking
+    Run a rule-based peak shaving simulation using a static threshold control strategy.
+    
+    This function implements a simple rule-based control strategy where:
+    1. When predicted demand is below the peak threshold, the TES charges at maximum available rate
+    2. When predicted demand exceeds the peak threshold, the TES discharges to maintain demand at threshold
+    
+    The simulation includes error handling and consistent results tracking.
     
     Parameters
     ----------
@@ -519,16 +547,16 @@ def run_peak_shaving_simulation(network, time_steps, time_series_heat, predicted
     predicted_heat : array-like
         Predicted heat demand values
     peak_threshold : float
-        Threshold for peak shaving
+        Static threshold for peak shaving (in Watts)
     tes : TES
         Thermal energy storage object
     
     Returns
     -------
     dict
-        Dictionary with simulation results
+        Dictionary with simulation results (state of charge, heat flow, demand values)
     dict
-        Dictionary with error logs
+        Dictionary with error logs from the simulation
     """
     results = {
         'tes_state_of_charge': [],
@@ -611,6 +639,195 @@ def run_peak_shaving_simulation(network, time_steps, time_series_heat, predicted
                 
                 if t % 10 == 0:
                     print(f"Completed time step {t}: TES state of charge = {tes.state_of_charge/1e6:.2f} MWh")
+                    
+            except Exception as sim_error:
+                error_log['errors'].append(f"Time step {t} simulation: {str(sim_error)}")
+                
+                # Still add consistent data to results
+                results['tes_state_of_charge'].append(float(tes.state_of_charge))
+                results['tes_heat_flow'].append(float(heat_flow))
+                results['baseline_heat_demand'].append(float(actual_demand))
+                results['actual_heat_demand'].append(float(adj_demand))
+                
+        except Exception as e:
+            print(f"Error at time step {t}: {e}")
+            error_log['errors'].append(f"Time step {t}: {str(e)}")
+            
+            # Add consistent data to maintain array lengths
+            results['tes_state_of_charge'].append(results['tes_state_of_charge'][-1] if results['tes_state_of_charge'] else 0)
+            results['tes_heat_flow'].append(0.0)
+            results['baseline_heat_demand'].append(float(time_series_heat[t]))
+            results['actual_heat_demand'].append(float(time_series_heat[t]))
+    
+    # Verify all arrays are the same length
+    lengths = [len(results[key]) for key in results]
+    if len(set(lengths)) > 1:
+        min_length = min(lengths)
+        print(f"Warning: Result arrays have inconsistent lengths. Truncating to {min_length}.")
+        for key in results:
+            results[key] = results[key][:min_length]
+    
+    return results, error_log
+
+def run_time_of_use_control(network, time_steps, time_series_heat, predicted_heat, peak_threshold, tes, timestamps):
+    """
+    Run a time-of-use based control strategy for thermal energy storage
+    
+    This function implements a time-of-use strategy where:
+    1. During off-peak hours (night: 10 PM - 6 AM), TES charges at maximum rate
+    2. During peak hours (morning: 6 AM - 9 AM and evening: 5 PM - 8 PM), TES discharges
+    3. During regular hours, follows a modified rule-based approach with reduced peak threshold
+    
+    Parameters
+    ----------
+    network : Network
+        The district heating network object
+    time_steps : range
+        Range of time steps to simulate
+    time_series_heat : array-like
+        Actual heat demand values
+    predicted_heat : array-like
+        Predicted heat demand values
+    peak_threshold : float
+        Static threshold for peak shaving (in Watts)
+    tes : TES
+        Thermal energy storage object
+    timestamps : array-like
+        Array of timestamps corresponding to time_steps
+        
+    Returns
+    -------
+    dict
+        Dictionary with simulation results (state of charge, heat flow, demand values)
+    dict
+        Dictionary with error logs from the simulation
+    """
+    results = {
+        'tes_state_of_charge': [],
+        'tes_heat_flow': [],
+        'baseline_heat_demand': [],
+        'actual_heat_demand': []
+    }
+    error_log = {'errors': []}
+    
+    num_substations = len(getattr(network, 'substations', []))
+    num_profiles_needed = max(num_substations, 1)
+    
+    # Initialize profiles with float64 dtype to avoid dtype warnings
+    profiles_heat = pd.DataFrame({str(i): [0.0] * len(time_steps) for i in range(num_profiles_needed)}, 
+                               index=time_steps, dtype='float64')
+    profiles_cooling = pd.DataFrame({str(i): [0.0] * len(time_steps) for i in range(num_profiles_needed)}, 
+                                  index=time_steps, dtype='float64')
+    profiles_ebu_temp = pd.DataFrame({'warm': [65.0] * len(time_steps), 'cold': [20.0] * len(time_steps)}, 
+                                   index=time_steps, dtype='float64')
+                                   
+    # Additional required profiles
+    profiles_waste_heat_demand = pd.DataFrame({str(i): [0.0] * len(time_steps) for i in range(num_profiles_needed)}, 
+                                         index=time_steps, dtype='float64')
+    profiles_waste_heat_temp = pd.DataFrame({'supply': [90.0] * len(time_steps), 'return': [50.0] * len(time_steps)}, 
+                                       index=time_steps, dtype='float64')
+    profiles_ambient_temp = pd.DataFrame({'ambient': [20.0] * len(time_steps)}, 
+                                    index=time_steps, dtype='float64')
+    
+    # Create error log dict in the format expected by update_demands
+    sim_error_log = {}
+    
+    # Determine if we have proper timestamps
+    have_timestamps = True
+    try:
+        if isinstance(timestamps, pd.DatetimeIndex):
+            hour_of_day = timestamps.hour
+        else:
+            # Try to convert to DatetimeIndex
+            hour_of_day = pd.DatetimeIndex(timestamps).hour
+    except:
+        # If timestamps can't be converted, use a synthetic day/night cycle
+        print("Warning: Using synthetic day/night cycle for time-of-use strategy")
+        hour_of_day = [(t % 24) for t in time_steps]
+        have_timestamps = False
+    
+    # Adjusted peak threshold (10% lower than the rule-based approach)
+    adjusted_peak_threshold = peak_threshold * 0.9
+    
+    print("\nStarting time-of-use control simulation...")
+    for t in time_steps:
+        try:
+            # Get demand values
+            pred_demand = predicted_heat[t]
+            actual_demand = time_series_heat[t]
+            
+            current_hour = hour_of_day[t]
+            
+            # TES Control Logic based on time of day
+            if 22 <= current_hour or current_hour < 6:
+                # Night hours (10 PM - 6 AM): Charge at maximum available rate
+                charge_pwr = min(tes.charge_rate, (tes.TES_capacity - tes.state_of_charge)/900)
+                tes.charge(charge_pwr)
+                adj_demand = actual_demand + charge_pwr
+                heat_flow = -charge_pwr  # Negative for charging
+            elif (6 <= current_hour < 9) or (17 <= current_hour < 20):
+                # Peak hours (6 AM - 9 AM and 5 PM - 8 PM): Discharge to minimize peaks
+                discharge_pwr = min(actual_demand - adjusted_peak_threshold, 
+                                    tes.discharge_rate, 
+                                    tes.state_of_charge/900)
+                discharge_pwr = max(0, discharge_pwr)  # Ensure non-negative
+                tes.discharge(discharge_pwr)
+                adj_demand = actual_demand - discharge_pwr
+                heat_flow = discharge_pwr  # Positive for discharging
+            else:
+                # Regular hours: Modified rule-based approach
+                if pred_demand < adjusted_peak_threshold:
+                    # Charge only if we're not too full (keep some capacity for night charging)
+                    if tes.state_of_charge < 0.8 * tes.TES_capacity:
+                        charge_pwr = min(tes.charge_rate * 0.5,  # Charge at half rate during day
+                                        (0.8 * tes.TES_capacity - tes.state_of_charge)/900)
+                        tes.charge(charge_pwr)
+                        adj_demand = actual_demand + charge_pwr
+                        heat_flow = -charge_pwr  # Negative for charging
+                    else:
+                        # If we're already charged enough, maintain demand
+                        adj_demand = actual_demand
+                        heat_flow = 0
+                else:
+                    # Discharge if above adjusted threshold
+                    discharge_pwr = min(actual_demand - adjusted_peak_threshold, 
+                                       tes.discharge_rate, 
+                                       tes.state_of_charge/900)
+                    tes.discharge(discharge_pwr)
+                    adj_demand = actual_demand - discharge_pwr
+                    heat_flow = discharge_pwr  # Positive for discharging
+            
+            # Create modified profiles for this time step
+            modified_profiles = profiles_heat.copy()
+            modified_profiles_cooling = profiles_cooling.copy()
+            
+            # Distribute the adjusted demand across actual substations - explicitly cast to float
+            demand_per_substation = float(adj_demand / max(num_substations, 1))
+            for i in range(num_substations):
+                modified_profiles.loc[t, str(i)] = demand_per_substation
+            
+            # Try to run simulation
+            try:
+                # Update demands with all required parameters
+                try:
+                    hns.update_demands(
+                        t, network, sim_error_log, profiles_ebu_temp, 
+                        modified_profiles, modified_profiles_cooling,
+                        profiles_waste_heat_demand, profiles_waste_heat_temp, 
+                        profiles_ambient_temp
+                    )
+                except Exception as update_error:
+                    error_log['errors'].append(f"Time step {t} update_demands: {str(update_error)}")
+                
+                # Collect current step results regardless of simulation success
+                results['tes_state_of_charge'].append(float(tes.state_of_charge))
+                results['tes_heat_flow'].append(float(heat_flow))
+                results['baseline_heat_demand'].append(float(actual_demand))
+                results['actual_heat_demand'].append(float(adj_demand))
+                
+                if t % 10 == 0:
+                    hour_str = f"{current_hour:02d}:00" if have_timestamps else f"(hour {current_hour})"
+                    print(f"Completed time step {t} {hour_str}: TES state of charge = {tes.state_of_charge/1e6:.2f} MWh")
                     
             except Exception as sim_error:
                 error_log['errors'].append(f"Time step {t} simulation: {str(sim_error)}")
@@ -909,7 +1126,7 @@ def analyze_simulation_results(results_df, energy_price_peak=0.20, energy_price_
         'monthly_stats': monthly_stats
     }
 
-def run_sequential_simulations(data, network, peak_threshold_percentile=80, batch_size=720, time_window_size=168):
+def run_sequential_simulations(data, network, control_strategy='rule_based', peak_threshold_percentile=80, batch_size=720, time_window_size=168, use_outdoor_temp=False):
     """
     Run simulations on large datasets by processing in sequential batches
     
@@ -919,12 +1136,16 @@ def run_sequential_simulations(data, network, peak_threshold_percentile=80, batc
         Input data, either DataFrame with heating data or dict from process_building_data()
     network : Network
         District heating network object
+    control_strategy : str
+        Control strategy to use: 'rule_based' (default), 'time_of_use', or other strategies
     peak_threshold_percentile : int
         Percentile to use for peak threshold calculation (default: 80%)
     batch_size : int
         Size of each simulation batch in hours (default: 720 = 30 days)
     time_window_size : int
         Size of time window for prediction in hours (default: 168 = 7 days)
+    use_outdoor_temp : bool
+        Whether to incorporate outdoor temperature data into the simulation (default: False)
     
     Returns
     -------
@@ -940,14 +1161,65 @@ def run_sequential_simulations(data, network, peak_threshold_percentile=80, batc
         'timestamps': []
     }
     
-    # Extract heat demand data if input is a dictionary
-    if isinstance(data, dict):
+    # Extract heat demand data and timestamps
+    if isinstance(data, dict) and 'heat_demand_w' in data:
         time_series_heat = data['heat_demand_w']
-        timestamps = data['timestamps']
-    else:
-        # Assuming data is a DataFrame with a 'kwh' column
-        time_series_heat = data['kwh'].values * 1000  # Convert kWh to W
+        if 'timestamps' in data:
+            timestamps = data['timestamps']
+        else:
+            timestamps = None
+            
+        # Extract outdoor temperature if available
+        outdoor_temp = data.get('outdoor_temp', None)
+    elif isinstance(data, pd.DataFrame):
+        time_series_heat = data['heat_demand_w'].values
         timestamps = data.index
+        
+        # Extract outdoor temperature if available
+        outdoor_temp = data['outdoor_temp'].values if 'outdoor_temp' in data.columns else None
+    else:
+        print("Error: Invalid data format")
+        return None
+    
+    # Check if we should get outdoor temperature data but don't have it yet
+    if use_outdoor_temp and outdoor_temp is None and timestamps is not None:
+        try:
+            from temperature_data import get_temperature_data
+            
+            # Get start and end dates from timestamps
+            start_date = pd.Timestamp(timestamps[0]).to_pydatetime()
+            end_date = pd.Timestamp(timestamps[-1]).to_pydatetime()
+            
+            print(f"Fetching outdoor temperature data for {start_date} to {end_date}")
+            
+            # Create temperature data directory if needed
+            temp_dir = Path("./temp_data")
+            temp_dir.mkdir(exist_ok=True)
+            
+            # Fetch temperature data for Borås (BE)
+            temp_df = get_temperature_data('be', start_date, end_date, False, temp_dir)
+            
+            if temp_df is not None:
+                # Create a datetime index from original timestamps for alignment
+                dt_index = pd.DatetimeIndex(timestamps)
+                
+                # Create a Series with temperature data
+                temp_series = pd.Series(temp_df['temperature'].values, index=temp_df['datetime'])
+                
+                # Resample to match our timestamps
+                resampled_temp = temp_series.reindex(dt_index, method='nearest')
+                
+                # Convert to numpy array
+                outdoor_temp = resampled_temp.values
+                
+                print(f"Successfully integrated {len(outdoor_temp)} outdoor temperature records")
+            else:
+                print("Warning: Failed to fetch temperature data, continuing without it")
+                outdoor_temp = None
+        except Exception as e:
+            print(f"Error fetching temperature data: {e}")
+            print("Continuing simulation without temperature data")
+            outdoor_temp = None
     
     # Create batches for processing
     n_hours = len(time_series_heat)
@@ -987,17 +1259,32 @@ def run_sequential_simulations(data, network, peak_threshold_percentile=80, batc
             predicted_heat.append(pred)
         
         predicted_heat = np.array(predicted_heat)
-        
-        # Set peak threshold for this batch
+          # Set peak threshold for this batch
         batch_peak_threshold = np.percentile(predicted_heat, peak_threshold_percentile)
         print(f"Batch peak threshold: {batch_peak_threshold:.2f} W")
         
-        # Run simulation for this batch
+        # Run simulation for this batch based on selected control strategy
         time_steps = range(len(batch_heat))
-        batch_results, batch_errors = run_peak_shaving_simulation(
-            network, time_steps, batch_heat, predicted_heat, 
-            batch_peak_threshold, tes
-        )
+        
+        if control_strategy == 'rule_based':
+            # Default rule-based peak shaving strategy
+            batch_results, batch_errors = run_rule_based_peak_shaving(
+                network, time_steps, batch_heat, predicted_heat, 
+                batch_peak_threshold, tes
+            )
+        elif control_strategy == 'time_of_use':
+            # Time of use strategy
+            batch_results, batch_errors = run_time_of_use_control(
+                network, time_steps, batch_heat, predicted_heat, 
+                batch_peak_threshold, tes, batch_timestamps
+            )
+        else:
+            # Unknown strategy, use rule-based as fallback
+            print(f"Warning: Unknown control strategy '{control_strategy}'. Using rule-based instead.")
+            batch_results, batch_errors = run_rule_based_peak_shaving(
+                network, time_steps, batch_heat, predicted_heat, 
+                batch_peak_threshold, tes
+            )
         
         # Store batch results
         for key in ['tes_state_of_charge', 'tes_heat_flow', 'baseline_heat_demand', 'actual_heat_demand']:
@@ -1280,16 +1567,221 @@ def load_ebu_temperatures(file_path):
         print(f"Error loading EBU temperatures: {e}")
         return pd.DataFrame({'time': range(24), 'warm': [65]*24, 'cold': [20]*24})
 
+def run_benchmark_comparison(building_data, network, peak_threshold_percentile=80, batch_size=720):
+    """
+    Run a benchmark comparison between different control strategies
+    
+    This function runs simulations for multiple control strategies on the same dataset
+    and compares their performance, producing visualizations and summary metrics.
+    
+    Parameters
+    ----------
+    building_data : dict
+        Dictionary containing heat demand data and other required information
+    network : Network
+        The district heating network object
+    peak_threshold_percentile : int
+        Percentile to use for peak threshold calculation (default: 80%)
+    batch_size : int
+        Size of each simulation batch in hours (default: 720 = 30 days)
+        
+    Returns
+    -------
+    dict
+        Dictionary with simulation results for each strategy
+    pandas.DataFrame
+        DataFrame with comparative analysis of different strategies
+    """
+    print("\n" + "="*70)
+    print(" BENCHMARK COMPARISON OF DIFFERENT CONTROL STRATEGIES ".center(70))
+    print("="*70)
+    
+    # List of strategies to compare
+    strategies = ['rule_based', 'time_of_use']
+    
+    # Dictionary to store results for each strategy
+    all_results = {}
+    
+    # Run simulations for each strategy
+    for strategy in strategies:
+        print(f"\nRunning simulation with {strategy} strategy...")
+        
+        # Run the simulation with current strategy
+        results_df = run_sequential_simulations(
+            building_data, network,
+            control_strategy=strategy, 
+            peak_threshold_percentile=peak_threshold_percentile,
+            batch_size=batch_size
+        )
+        
+        # Analyze results
+        analysis = analyze_simulation_results(results_df)
+        
+        # Store results
+        all_results[strategy] = {
+            'results_df': results_df,
+            'analysis': analysis
+        }
+        
+        # Display summary results
+        print(f"\nResults for {strategy} strategy:")
+        print(f"Peak reduction: {analysis['peak_reduction']['absolute_kw']:.1f} kW ({analysis['peak_reduction']['percentage']:.1f}%)")
+        print(f"Energy shifted: {analysis['energy_metrics']['total_energy_shifted_kwh']:.1f} kWh")
+        print(f"Cost savings: ${analysis['economic_metrics']['cost_savings']:.2f}")
+        print(f"TES utilization: {analysis['tes_metrics']['utilization_percentage']:.1f}%")
+    
+    # Create comparative analysis
+    comparison_data = {}
+    metrics = [
+        'peak_reduction_percentage', 
+        'energy_shifted_kwh', 
+        'cost_savings', 
+        'tes_utilization'
+    ]
+    
+    for metric in metrics:
+        comparison_data[metric] = []
+        for strategy in strategies:
+            if metric == 'peak_reduction_percentage':
+                value = all_results[strategy]['analysis']['peak_reduction']['percentage']
+            elif metric == 'energy_shifted_kwh':
+                value = abs(all_results[strategy]['analysis']['energy_metrics']['total_energy_shifted_kwh'])
+            elif metric == 'cost_savings':
+                value = all_results[strategy]['analysis']['economic_metrics']['cost_savings']
+            elif metric == 'tes_utilization':
+                value = all_results[strategy]['analysis']['tes_metrics']['utilization_percentage']
+            else:
+                value = 0
+            comparison_data[metric].append(value)
+    
+    # Create DataFrame for comparison
+    comparison_df = pd.DataFrame(comparison_data, index=strategies)
+    
+    # Display comparison table
+    print("\n" + "="*70)
+    print(" STRATEGY COMPARISON SUMMARY ".center(70))
+    print("="*70)
+    print(comparison_df.round(2))
+    
+    # Create visualization of comparison
+    if len(strategies) > 1:
+        try:
+            # Create a bar chart comparing metrics across strategies
+            fig, axs = plt.subplots(2, 2, figsize=(16, 12))
+            axs = axs.flatten()
+            
+            for i, metric in enumerate(metrics):
+                axs[i].bar(strategies, comparison_data[metric], color=['steelblue', 'darkred'])
+                axs[i].set_title(f'Comparison: {metric.replace("_", " ").title()}', fontsize=12)
+                axs[i].set_ylabel(metric.split('_')[-1], fontsize=10)
+                axs[i].grid(True, linestyle='--', alpha=0.7)
+                
+                # Add values on top of bars
+                for j, value in enumerate(comparison_data[metric]):
+                    axs[i].text(j, value + max(comparison_data[metric])*0.03, 
+                             f'{value:.2f}', ha='center', fontsize=9)
+            
+            plt.tight_layout()
+            
+            # Save comparison figure
+            comparison_path = Path("./results/strategy_comparison.png")
+            plt.savefig(comparison_path, dpi=300)
+            print(f"\nComparison visualization saved to {comparison_path}")
+            
+            # Create time series comparison of selected days
+            if all(isinstance(all_results[s]['results_df'].index, pd.DatetimeIndex) for s in strategies):
+                # Select a representative week if available
+                if len(all_results[strategies[0]]['results_df']) >= 24*7:
+                    # Find a week with significant activity
+                    main_df = all_results[strategies[0]]['results_df']
+                    activity = main_df['tes_heat_flow'].abs().rolling(24*7).sum()
+                    if not activity.isna().all():
+                        start_idx = activity.idxmax() - pd.Timedelta(days=3)
+                        end_idx = start_idx + pd.Timedelta(days=7)
+                        
+                        # Create comparative plot
+                        fig, axs = plt.subplots(3, 1, figsize=(16, 14))
+                        
+                        # Plot 1: Heat demand comparison
+                        for strategy in strategies:
+                            df = all_results[strategy]['results_df']
+                            df = df.loc[start_idx:end_idx]
+                            axs[0].plot(df.index, df['actual_heat_demand']/1000, 
+                                     label=f'{strategy} demand')
+                        
+                        # Add baseline
+                        axs[0].plot(df.index, df['baseline_heat_demand']/1000, 
+                                 'k--', label='Baseline demand')
+                        
+                        axs[0].set_title('Heat Demand Comparison', fontsize=12)
+                        axs[0].set_ylabel('Power (kW)', fontsize=10)
+                        axs[0].legend(fontsize=9)
+                        axs[0].grid(True, linestyle='--', alpha=0.7)
+                        
+                        # Plot 2: TES State of Charge comparison
+                        for strategy in strategies:
+                            df = all_results[strategy]['results_df']
+                            df = df.loc[start_idx:end_idx]
+                            axs[1].plot(df.index, df['tes_state_of_charge']/1e6, 
+                                     label=f'{strategy} SOC')
+                        
+                        axs[1].set_title('TES State of Charge Comparison', fontsize=12)
+                        axs[1].set_ylabel('Energy (MWh)', fontsize=10)
+                        axs[1].legend(fontsize=9)
+                        axs[1].grid(True, linestyle='--', alpha=0.7)
+                        
+                        # Plot 3: TES Heat Flow comparison
+                        for strategy in strategies:
+                            df = all_results[strategy]['results_df']
+                            df = df.loc[start_idx:end_idx]
+                            axs[2].plot(df.index, df['tes_heat_flow']/1000, 
+                                     label=f'{strategy} heat flow')
+                        
+                        axs[2].set_title('TES Heat Flow Comparison', fontsize=12)
+                        axs[2].set_ylabel('Power (kW)', fontsize=10)
+                        axs[2].axhline(0, color='gray', linestyle='-', alpha=0.5)
+                        axs[2].legend(fontsize=9)
+                        axs[2].grid(True, linestyle='--', alpha=0.7)
+                        
+                        plt.tight_layout()
+                        
+                        # Save time series comparison
+                        ts_path = Path("./results/time_series_comparison.png")
+                        plt.savefig(ts_path, dpi=300)
+                        print(f"Time series comparison saved to {ts_path}")
+        
+        except Exception as e:
+            print(f"Warning: Failed to create comparison visualization: {e}")
+    
+    # Create results directory if it doesn't exist
+    results_dir = Path("./results")
+    results_dir.mkdir(exist_ok=True)
+    
+    # Save comparison results to CSV
+    comparison_csv_path = results_dir / "strategy_comparison.csv"
+    comparison_df.to_csv(comparison_csv_path)
+    print(f"Comparison results saved to {comparison_csv_path}")
+    
+    # Save individual results for each strategy
+    for strategy in strategies:
+        strategy_csv_path = results_dir / f"{strategy}_results.csv"
+        all_results[strategy]['results_df'].to_csv(strategy_csv_path)
+        print(f"{strategy} results saved to {strategy_csv_path}")
+    
+    return all_results, comparison_df
+
 # Example usage for PKL files
 if __name__ == "__main__":
     # Check if PKL file path was provided as command-line argument
     if len(sys.argv) > 1 and sys.argv[1].endswith('.pkl'):
         pkl_file_path = sys.argv[1]
         print(f"Running simulation with PKL file: {pkl_file_path}")
-        
-        # Parse optional arguments
+          # Parse optional arguments
         sampling_method = 'seasonal'  # default
         batch_size = 720  # default: 30 days
+        run_benchmark = False  # default: single strategy
+        control_strategy = 'rule_based'  # default strategy
+        use_outdoor_temp = False  # default: don't use temperature data
         
         # Check for additional command line arguments
         for i, arg in enumerate(sys.argv):
@@ -1297,13 +1789,21 @@ if __name__ == "__main__":
                 sampling_method = sys.argv[i+1]
             elif arg == '--batch-size' and i+1 < len(sys.argv):
                 batch_size = int(sys.argv[i+1])
-        
-        # Run the large PKL simulation
+            elif arg == '--benchmark':
+                run_benchmark = True
+            elif arg == '--strategy' and i+1 < len(sys.argv):
+                control_strategy = sys.argv[i+1]
+            elif arg == '--use-temperature' or arg == '--use-temp':
+                use_outdoor_temp = True
+          # Run the large PKL simulation
         results_df, analysis = run_large_pkl_simulation(
             pkl_file_path,
             sampling_method=sampling_method,
             batch_size=batch_size,
-            save_results=True
+            save_results=True,
+            run_benchmark=run_benchmark,
+            control_strategy=control_strategy,
+            use_outdoor_temp=use_outdoor_temp
         )
         
         sys.exit(0)  # Exit after PKL simulation
