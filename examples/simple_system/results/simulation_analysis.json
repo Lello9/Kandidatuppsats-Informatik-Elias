@@ -1,0 +1,33 @@
+{
+  "simulation_period": {
+    "start": "2022-01-01 00:00:00",
+    "end": "2022-01-07 23:00:00",
+    "total_hours": 168.0
+  },
+  "peak_reduction": {
+    "absolute_w": 113.28360751154105,
+    "absolute_kw": 0.11328360751154105,
+    "percentage": 0.23293427574238185
+  },
+  "energy_metrics": {
+    "total_energy_shifted_kwh": 1.892080703844149,
+    "charging_hours": 16.0,
+    "discharging_hours": 16.0
+  },
+  "tes_metrics": {
+    "capacity_wh": 20550417.33202626,
+    "avg_state_of_charge_wh": 5130081.940243449,
+    "utilization_percentage": 24.963395425788296
+  },
+  "economic_metrics": {
+    "cost_savings": 0.1892080703844149,
+    "price_differential": 0.1
+  },
+  "monthly_stats": {
+    "2022-01": {
+      "peak_reduction_kw": 0.11328360751154105,
+      "energy_shifted_kwh": -1.892080703844149,
+      "cost_savings": 0.1892080703844149
+    }
+  }
+}

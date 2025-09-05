@@ -1,0 +1,52 @@
+{
+  "experiment_info": {
+    "name": "baseline_tes_analysis",
+    "description": "Baseline analysis of TES capacity impact on peak load reduction",
+    "created": "2025-09-05T14:09:48.108027",
+    "status": "configured"
+  },
+  "data_config": {
+    "data_source": "695328.pkl",
+    "fallback_to_synthetic": true,
+    "analysis_period": {
+      "start_date": "2020-01-01",
+      "end_date": "2020-12-31"
+    }
+  },
+  "tes_config": {
+    "capacities_kwh": [
+      60,
+      120,
+      180,
+      240,
+      300,
+      480,
+      720
+    ],
+    "efficiency": 0.95,
+    "max_charge_rate_percent": 10,
+    "max_discharge_rate_percent": 20,
+    "control_strategy": "simple_threshold"
+  },
+  "control_parameters": {
+    "charge_threshold_factor": 0.7,
+    "discharge_threshold_factor": 1.0,
+    "peak_definition": "80th_percentile"
+  },
+  "analysis_config": {
+    "metrics": [
+      "peak_reduction_factor",
+      "energy_efficiency",
+      "capacity_utilization",
+      "total_energy_shifted"
+    ],
+    "generate_plots": true,
+    "save_detailed_timeseries": false
+  },
+  "output_config": {
+    "save_csv": true,
+    "save_report": true,
+    "save_plots": true,
+    "output_prefix": "baseline_tes_analysis"
+  }
+}
